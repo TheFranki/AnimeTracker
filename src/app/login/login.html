@@ -1,0 +1,39 @@
+<div class="container-fluid py-4">
+  <header class="app-header">
+    <div class="header-right">
+      <button class="btn btn-primary header-btn" routerLink="/home">Regresar</button>
+    </div>
+  </header>
+  <hr>
+</div>
+
+<div class="container d-flex justify-content-center align-items-center my-2">
+    <div class="card p-4 shadow-sm" style="width: 25rem;">
+        <h3 class="text-center mb-4">Iniciar Sesión</h3>
+        <form #f="ngForm" (ngSubmit)="f.form.valid && login(f)">
+
+            <div class="mb-3">
+                <h6>Correo Electrónico</h6>
+                <input type="email" class="form-control" id="email" name="email" placeholder="Gmail" ngModel required>
+            </div>
+
+            <div class="mb-3">
+                <h6>Contraseña</h6>
+                <input type="password" class="form-control" name="password" id="password" placeholder="Contraseña"
+                    ngModel required>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Iniciar Sesión</button>
+        </form>
+
+        <div class="text-center mt-3">
+            <a routerLink="/recover">¿Olvidaste tu contraseña?</a>
+        </div>
+        <hr>
+        <div class="text-center">
+            <h6>¿No tienes una cuenta?</h6>
+            <a routerLink="/signup">Regístrate</a>
+        </div>
+    </div>
+
+</div>

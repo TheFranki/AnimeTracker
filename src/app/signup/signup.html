@@ -1,0 +1,69 @@
+<div class="container-fluid py-4">
+  <header class="app-header">
+    <div class="header-right">
+      <button class="btn btn-primary header-btn" routerLink="/home">Regresar</button>
+    </div>
+  </header>
+  <hr>
+</div>
+
+<div class="container d-flex justify-content-center align-items-center my-2">
+    <div class="card p-4 shadow-sm" style="width: 25rem;">
+        <h3 class="text-center mb-4">Crear Cuenta</h3>
+        <form #f="ngForm" (ngSubmit)="f.valid && validatePassword(f)">
+            <div class="mb-3">
+                <h6>Nombre</h6>
+                <input type="text" class="form-control" id="text" name="text" placeholder="Nombre" required>
+            </div>
+
+            <div class="mb-3">
+                <h6>Apellido</h6>
+                <input type="text" class="form-control" id="text" name="text" placeholder="Apellido" required>
+            </div>
+
+            <div class="mb-3">
+                <h6>Fecha de Nacimiento</h6>
+                <input type="text" class="form-control" id="date" name="date" placeholder="DD/MM/AAAA" maxlength="10"
+                    [(ngModel)]="date" (input)="formatDate($event)" required>
+            </div>
+
+            <div class="mb-3">
+                <h6>Correo Electrónico</h6>
+                <input type="email" class="form-control" id="email" name="email" placeholder="Gmail" required>
+            </div>
+
+            <div class="mb-3">
+                <h6>Contraseña</h6>
+                <div class="input-group">
+                    <input [type]="showPassword ? 'text' : 'password'" class="form-control" name="password"
+                        id="password" placeholder="Contraseña" [(ngModel)]="password" required minlength="4">
+
+                    <button class="btn btn-outline-secondary" type="button" (click)="togglePasswordVisibility()">
+                        {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <h6>Confirmar Contraseña</h6>
+                <div class="input-group">
+                    <input [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
+                        name="confirmPassword" id="confirmPassword" placeholder="Repetir contraseña"
+                        [(ngModel)]="confirmPassword" required>
+                    <button class="btn btn-outline-secondary" type="button" (click)="toggleConfirmPasswordVisibility()">
+                        {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-danger mb-3" *ngIf="password !== confirmPassword && confirmPassword">
+                Las contraseñas no coinciden.
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" [disabled]="!f.valid || password !== confirmPassword">
+                Registrarse
+            </button>
+        </form>
+    </div>
+
+</div>

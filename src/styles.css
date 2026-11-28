@@ -1,1 +1,68 @@
-/* You can add global styles to this file, and also import other style files */
+html {
+  scrollbar-gutter: stable;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 400px) 1fr;
+  align-items: center;
+  column-gap: 20px;
+  height: 48px;
+  margin-bottom: 24px;
+}
+
+.app-header h2 {
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.header-left {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.header-center {
+  grid-column: 2;
+}
+
+.header-right {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-btn {
+  width: 120px;
+  height: 40px;
+}
+
+.app-header+hr {
+  margin: 0;
+}
+
+@media (max-width: 576px) {
+  .app-header {
+    height: auto;
+    min-height: 48px;
+    grid-template-columns: 1fr auto;
+    row-gap: 12px;
+  }
+
+  .header-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .header-right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .header-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
