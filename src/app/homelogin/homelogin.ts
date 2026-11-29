@@ -18,9 +18,9 @@ export class Homelogin {
 
   titulo = 'AniList';
 
-  profileImage = computed(() => this.profile.avatar() ?? '/descarga.jpg');
+  profileImage = computed(() => this.profile.avatar());
   profileName = computed(() => this.profile.name());
-
+  initial = computed(() => (this.profile.name().trim().charAt(0) || '?').toUpperCase());
   search = signal('');
 
   toggleFavorito(id: number): void {

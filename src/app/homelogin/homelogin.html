@@ -6,8 +6,13 @@
         </div>
         <div class="header-right">
             <a routerLink="/profile" class="profile-link">
-    <img [src]="profileImage()" [alt]="profileName()" class="profile">
-</a>
+                @if (profileImage()) {
+                <img [src]="profileImage()" [alt]="profileName()" class="profile">
+                } @else {
+                <div class="profile profile-default" role="img" [attr.aria-label]="profileName()">
+                </div>
+                }
+            </a>
         </div>
     </header>
     <hr>
@@ -16,8 +21,7 @@
 <div class="container-fluid">
     <div class="collection-grid">
         @for (card of cardsFilter(); track card.id) {
-        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)"
-            (status)="addStatus(card.id, $event)" />
+        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)" (status)="addStatus(card.id, $event)" />
         }
     </div>
 </div>

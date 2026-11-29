@@ -28,6 +28,17 @@
   min-width: 0;
 }
 
+.profile-default {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #6c757d;
+  color: #f8f9fa;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 /* IMAGEN DE PERFIL */
 .profile-link {
   display: block;
