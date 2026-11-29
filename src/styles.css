@@ -7,7 +7,7 @@ html {
   grid-template-columns: 1fr minmax(0, 400px) 1fr;
   align-items: center;
   column-gap: 20px;
-  height: 48px;
+  height: 72px;
   margin-bottom: 24px;
 }
 
@@ -53,7 +53,7 @@ html {
 @media (max-width: 576px) {
   .app-header {
     height: auto;
-    min-height: 48px;
+    min-height: 72px;
     grid-template-columns: 1fr auto;
     row-gap: 12px;
   }
