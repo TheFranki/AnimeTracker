@@ -8,7 +8,7 @@
     </header>
     <hr>
 
-    <section class="media-section py-2">
+    <section class="media-section">
         <div class="banner-container">
             @if (bannerUrl()) {
             <img [src]="bannerUrl()" alt="" class="banner-bg" aria-hidden="true">
@@ -19,10 +19,6 @@
             </button>
         </div>
 
-        <!--<div class="banner-container">
-            <img src="/68498.gif" alt="" class="banner-bg" aria-hidden="true">
-            <img src="/68498.gif" alt="banner" class="media-banner">
-        </div>-->
         @if (avatarUrl()) {
         <img [src]="avatarUrl()" alt="foto de perfil" class="media-img">
         } @else {
@@ -30,29 +26,70 @@
         }
     </section>
 
-    <section class="actions">
-        <div class="category-actions">
-            <button class="btn btn-primary action-btn">Pendientes</button>
-            <button class="btn btn-primary action-btn">Favoritos</button>
-            <button class="btn btn-primary action-btn">Próximamente</button>
-            <button class="btn btn-primary action-btn">Todos</button>
+    <div class="profile-info">
+        <h3 class="username">{{ userName() }}</h3>
+        @if (bio()) {
+        <p class="bio">{{ bio() }}</p>
+        }
+    </div>
+
+    <div class="stats">
+        <div class="stat"><strong>{{ count('Favoritos') }}</strong><span>Favoritos</span></div>
+        <div class="stat"><strong>{{ count('Pendientes') }}</strong><span>Pendientes</span></div>
+        <div class="stat"><strong>{{ count('Finalizados') }}</strong><span>Finalizados</span></div>
+        <div class="stat"><strong>{{ count('Próximamente') }}</strong><span>Próximamente</span></div>
+    </div>
+
+    <div class="tabs-bar">
+        <div class="tabs" role="tablist">
+            @for (t of tabs; track t) {
+            <button type="button" role="tab" class="tab" [class.active]="tab() === t" [attr.aria-selected]="tab() === t"
+                (click)="tab.set(t)">
+                {{ t }}
+            </button>
+            }
         </div>
-    </section>
+        <input #q type="search" class="form-control collection-search" placeholder="Buscar en mi colección..."
+            (input)="query.set(q.value)">
+    </div>
+
+    <div class="collection-head">
+        <h2>Historias que se quedan contigo</h2>
+        <p>Tus animes tienen un lugar especial aquí.</p>
+    </div>
+
+    @if (visible().length) {
+    <div class="collection-grid">
+        @for (card of visible(); track card.id) {
+        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)" (status)="addStatus(card.id, $event)" />
+        }
+    </div>
+    } @else {
+    <p class="empty">
+        @if (tab() === 'Todos') {
+        Aún no has agregado animes. Márcalos desde el inicio.
+        } @else {
+        No hay animes en esta lista.
+        }
+    </p>
+    }
 </div>
+
+
 @if (edit()) {
 <div class="editor-backdrop" (click)="cancell()">
     <div class="editor-panel" role="dialog" aria-modal="true" aria-label="Editar perfil"
         (click)="$event.stopPropagation()">
         <h4 class="mb-3">Editar perfil</h4>
 
-        <!-- BANNER -->
         <h6>Banner</h6>
+
         <div class="preview-banner">
-            @if (sketchAvatar()) {
-            <img [src]="sketchBanner()" alt="vista previa de la foto">
+            @if (sketchBanner()) {
+            <img [src]="sketchBanner()" alt="vista previa del banner">
             }
         </div>
-        <div class="d-flex gap-2 mb-3">
+        <div class="d-flex justify-content-between gap-2 mb-3">
             <label class="btn btn-primary btn-sm mb-0">
                 Cambiar banner
                 <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
@@ -64,14 +101,13 @@
             </button>
         </div>
 
-        <!-- FOTO -->
         <h6>Foto de perfil</h6>
         <div class="preview-avatar">
             @if (sketchAvatar()) {
             <img [src]="sketchAvatar()" alt="vista previa de la foto">
             }
         </div>
-        <div class="d-flex gap-2 mb-3">
+        <div class="d-flex justify-content-between gap-2 mb-3">
             <label class="btn btn-primary btn-sm mb-0">
                 Cambiar foto
                 <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
@@ -82,6 +118,16 @@
                 Quitar
             </button>
         </div>
+
+        <h6>Nombre de usuario</h6>
+        <input #nameInput type="text" class="form-control mb-3" [value]="sketchName()" [maxLength]="maxName"
+            placeholder="Nombre de usuario" (input)="sketchName.set(nameInput.value)">
+
+        <h6>Biografía</h6>
+        <textarea #bioInput class="form-control mb-1" rows="3" [value]="sketchBio()" [maxLength]="maxBio"
+            placeholder="Escribe tu biografía" (input)="sketchBio.set(bioInput.value)"></textarea>
+        <div class="text-end small text-secondary mb-3">{{ sketchBio().length }}/{{ maxBio }}</div>
+
 
         @if (error()) {
         <div class="text-danger mb-3">{{ error() }}</div>

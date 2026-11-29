@@ -43,6 +43,13 @@ html {
   margin: 0;
 }
 
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 24px;
+  padding-block: 8px 24px;
+}
+
 @media (max-width: 576px) {
   .app-header {
     height: auto;

@@ -1,0 +1,32 @@
+<article class="collection-card">
+  <div class="cover">
+    <img [src]="card().imageUrl" [alt]="card().title">
+
+    @if (card().estado) {
+    <span class="cover-badge">{{ card().estado }}</span>
+    }
+
+    <button type="button" class="heart" [class.on]="card().favorito" (click)="favorito.emit()"
+      [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
+      {{ card().favorito ? '♥' : '♡' }}
+    </button>
+  </div>
+
+  <h3>{{ card().title }}</h3>
+
+  <div class="options">
+    <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+      Opciones ▾
+    </button>
+    @if (menuOpen()) {
+    <ul class="options-menu">
+      @for (e of estado; track e) {
+      <li><button type="button" (click)="change(e)">Añadir a {{ e }}</button></li>
+      }
+      @if (card().estado) {
+      <li class="menu-divider"><button type="button" (click)="change(null)">Quitar</button></li>
+      }
+    </ul>
+    }
+  </div>
+</article>

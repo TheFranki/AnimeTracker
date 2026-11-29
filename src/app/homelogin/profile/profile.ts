@@ -1,30 +1,81 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { animeService, status } from '../../services/anime';
+import { AnimeCard } from '../../services/anime-card/anime-card';
+import { ProfileService } from '../../services/profile';
 
 type Tipe = 'banner' | 'avatar';
 const maxSize = 5 * 1024 * 1024;
 const permitted = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const maxName = 20;
+const maxBio = 250;
+
+type tab = 'Pendientes' | 'Finalizados' | 'Favoritos' | 'Próximamente' | 'Todos';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, AnimeCard],
   selector: 'app-profile',
   styleUrl: './profile.css',
   templateUrl: './profile.html',
 })
 export class Profile {
+  private anime = inject(animeService);
+  private profile = inject(ProfileService);
+
+  readonly maxName = maxName;
+  readonly maxBio = maxBio;
+  readonly tabs: tab[] = ['Todos', 'Pendientes', 'Finalizados', 'Favoritos', 'Próximamente'];
+
   titulo = 'Mi Perfil';
 
-  edit = signal(false);
-  bannerUrl = signal<string | null>(null);
-  avatarUrl = signal<string | null>(null);
+  userName = this.profile.name;
+  bio = this.profile.bio;
+  bannerUrl = this.profile.banner;
+  avatarUrl = this.profile.avatar;
 
+  edit = signal(false);
+
+  sketchName = signal('');
+  sketchBio = signal('');
   sketchBanner = signal<string | null>(null);
   sketchAvatar = signal<string | null>(null);
   error = signal('');
 
+  tab = signal<tab>('Todos');
+  query = signal('');
+
+  private matches(tab: tab) {
+    return (c: { favorito: boolean; estado: string | null }) => {
+      if (tab === 'Todos') return c.favorito || c.estado !== null;
+      if (tab === 'Favoritos') return c.favorito;
+      return c.estado === tab;
+    };
+  }
+
+  count(tab: tab): number {
+    return this.anime.cards().filter(this.matches(tab)).length;
+  }
+
+  visible = computed(() => {
+    const q = this.query().toLowerCase().trim();
+    return this.anime.cards()
+      .filter(this.matches(this.tab()))
+      .filter(c => c.title.toLowerCase().includes(q));
+  });
+
+  toggleFavorito(id: number): void {
+    this.anime.toggleFavorito(id);
+  }
+
+  addStatus(id: number, estado: status | null): void {
+    this.anime.setStatus(id, estado);
+  }
+
   avatarEdit(): void {
     this.sketchBanner.set(this.bannerUrl());
     this.sketchAvatar.set(this.avatarUrl());
+    this.sketchName.set(this.userName());
+    this.sketchBio.set(this.bio());
     this.error.set('');
     this.edit.set(true);
   }
@@ -34,14 +85,22 @@ export class Profile {
   }
 
   save(): void {
-    this.bannerUrl.set(this.sketchBanner());
-    this.avatarUrl.set(this.sketchAvatar());
-    try {
-      localStorage.setItem('profile', JSON.stringify({
-        banner: this.bannerUrl(), avatar: this.avatarUrl()
-      }));
-    } catch {
-      this.error.set('No se pudo guardar.');
+    const name = this.sketchName().trim();
+    if (!name) {
+      this.error.set('El nombre no puede estar vacío.');
+      return;
+    }
+
+    const sketch = this.profile.update({
+      name,
+      bio: this.sketchBio().trim(),
+      banner: this.sketchBanner(),
+      avatar: this.sketchAvatar(),
+    });
+
+    if (!sketch) {
+      this.error.set('No se pudo guardar: las imágenes son muy pesadas.');
+      return;
     }
     this.edit.set(false);
   }
