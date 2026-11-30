@@ -10,34 +10,38 @@
 <div class="container d-flex justify-content-center align-items-center my-2">
     <div class="card p-4 shadow-sm" style="width: 25rem;">
         <h3 class="text-center mb-4">Crear Cuenta</h3>
-        <form #f="ngForm" (ngSubmit)="f.valid && validatePassword(f)">
-            <div class="mb-3">
-                <h6>Nombre</h6>
-                <input type="text" class="form-control" id="text" name="text" placeholder="Nombre" required>
-            </div>
 
+        @if (info()) {
+        <div class="alert alert-success mb-0" role="status">{{ info() }}</div>
+        <a class="btn btn-primary w-100 mt-3" routerLink="/login">Ir a iniciar sesión</a>
+        } @else {
+        <form #f="ngForm" (ngSubmit)="f.valid && submit()">
             <div class="mb-3">
-                <h6>Apellido</h6>
-                <input type="text" class="form-control" id="text" name="text" placeholder="Apellido" required>
+                <h6>Nombre de usuario</h6>
+                <input type="text" class="form-control" name="username" placeholder="Nombre de usuario"
+                    [(ngModel)]="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+"
+                    autocomplete="username">
             </div>
 
             <div class="mb-3">
                 <h6>Fecha de Nacimiento</h6>
-                <input type="text" class="form-control" id="date" name="date" placeholder="DD/MM/AAAA" maxlength="10"
-                    [(ngModel)]="date" (input)="formatDate($event)" required>
+                <input type="text" class="form-control" name="date" placeholder="DD/MM/AAAA" maxlength="10"
+                    inputmode="numeric" pattern="\d{2}/\d{2}/\d{4}" [(ngModel)]="date"
+                    (input)="formatDate($event)" required autocomplete="bday">
             </div>
 
             <div class="mb-3">
                 <h6>Correo Electrónico</h6>
-                <input type="email" class="form-control" id="email" name="email" placeholder="Gmail" required>
+                <input type="email" class="form-control" name="email" placeholder="correo@ejemplo.com"
+                    [(ngModel)]="email" required autocomplete="email">
             </div>
 
             <div class="mb-3">
                 <h6>Contraseña</h6>
                 <div class="input-group">
                     <input [type]="showPassword ? 'text' : 'password'" class="form-control" name="password"
-                        id="password" placeholder="Contraseña" [(ngModel)]="password" required minlength="4">
-
+                        placeholder="Mínimo 8 caracteres" [(ngModel)]="password" required minlength="8"
+                        autocomplete="new-password">
                     <button class="btn btn-outline-secondary" type="button" (click)="togglePasswordVisibility()">
                         {{ showPassword ? 'Ocultar' : 'Mostrar' }}
                     </button>
@@ -48,22 +52,30 @@
                 <h6>Confirmar Contraseña</h6>
                 <div class="input-group">
                     <input [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
-                        name="confirmPassword" id="confirmPassword" placeholder="Repetir contraseña"
-                        [(ngModel)]="confirmPassword" required>
+                        name="confirmPassword" placeholder="Repetir contraseña" [(ngModel)]="confirmPassword"
+                        required autocomplete="new-password">
                     <button class="btn btn-outline-secondary" type="button" (click)="toggleConfirmPasswordVisibility()">
                         {{ showConfirmPassword ? 'Ocultar' : 'Mostrar' }}
                     </button>
                 </div>
             </div>
 
-            <div class="text-danger mb-3" *ngIf="password !== confirmPassword && confirmPassword">
-                Las contraseñas no coinciden.
-            </div>
+            @if (password !== confirmPassword && confirmPassword) {
+            <div class="text-danger mb-3">Las contraseñas no coinciden.</div>
+            }
+            @if (error()) {
+            <div class="text-danger mb-3" role="alert">{{ error() }}</div>
+            }
 
-            <button type="submit" class="btn btn-primary w-100" [disabled]="!f.valid || password !== confirmPassword">
-                Registrarse
+            <button type="submit" class="btn btn-primary w-100"
+                [disabled]="!f.valid || password !== confirmPassword || loading()">
+                {{ loading() ? 'Creando cuenta...' : 'Registrarse' }}
             </button>
         </form>
-    </div>
 
+        <div class="text-center mt-3">
+            <a routerLink="/login">¿Ya tienes cuenta? Inicia sesión</a>
+        </div>
+        }
+    </div>
 </div>

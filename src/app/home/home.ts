@@ -19,20 +19,9 @@ export class Home {
   titulo = 'AniList';
   search = signal('');
 
-  constructor(public animeService: animeService) { }
-
-  toggleFavorito(id: number): void {
-    this.animeService.toggleFavorito(id);
-  }
-
-  addStatus(id:number, estado: status | null): void{
-    this.animeService.setStatus(id, estado);
-  }
-
-
   cardsFilter = computed(() => {
     const search = this.search().toLowerCase().trim();
-    return this.animeService.cards().filter(card => card.title.toLowerCase().includes(search)
+    return this.anime.cards().filter(card => card.title.toLowerCase().includes(search)
     );
   });
 }

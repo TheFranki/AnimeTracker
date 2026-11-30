@@ -5,7 +5,7 @@
             <input type="search" id="search" name="search" placeholder="Buscar anime" [(ngModel)]="search">
         </div>
         <div class="header-right">
-            <button class="btn btn-primary header-btn" routerLink="/homelogin">home login</button>
+            <!--<button class="btn btn-primary header-btn" routerLink="/homelogin">home login</button>-->
             <button class="btn btn-primary header-btn" routerLink="/login">Iniciar Sesión</button>
         </div>
     </header>
@@ -13,11 +13,8 @@
 </div>
 
 
-<div class="container-fluid">
-  <div class="collection-grid">
+<div class="collection-grid">
     @for (card of cardsFilter(); track card.id) {
-    <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)"
-      (status)="addStatus(card.id, $event)" />
+    <app-anime-card [card]="card" [interactive]="false" />
     }
-  </div>
 </div>

@@ -13,7 +13,10 @@ export class AnimeCard {
   favorito = output<void>();
   status = output<status | null>();
 
+  interactive = input(true);
+
   readonly estado: status[] = ['Pendientes', 'Finalizados', 'Próximamente'];
+  
   menuOpen = signal(false);
 
   private host = inject(ElementRef<HTMLElement>);

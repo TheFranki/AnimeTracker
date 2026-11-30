@@ -1,8 +1,9 @@
 import { Component, inject, signal, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { animeService, status } from '../../services/anime';
 import { AnimeCard } from '../../services/anime-card/anime-card';
 import { ProfileService } from '../../services/profile';
+import { AuthService } from '../../services/auth';
 
 type Tipe = 'banner' | 'avatar';
 const maxSize = 5 * 1024 * 1024;
@@ -21,6 +22,9 @@ type tab = 'Pendientes' | 'Finalizados' | 'Favoritos' | 'Próximamente' | 'Todos
 export class Profile {
   private anime = inject(animeService);
   private profile = inject(ProfileService);
+
+  private auth = inject(AuthService);
+  private router = inject(Router);
 
   readonly maxName = maxName;
   readonly maxBio = maxBio;
@@ -71,11 +75,17 @@ export class Profile {
     this.anime.setStatus(id, estado);
   }
 
+  private bannerFile: File | null = null;
+  private avatarFile: File | null = null;
+  saving = signal(false);
+
   avatarEdit(): void {
     this.sketchBanner.set(this.bannerUrl());
     this.sketchAvatar.set(this.avatarUrl());
     this.sketchName.set(this.userName());
     this.sketchBio.set(this.bio());
+    this.bannerFile = null;
+    this.avatarFile = null;
     this.error.set('');
     this.edit.set(true);
   }
@@ -84,29 +94,39 @@ export class Profile {
     this.edit.set(false);
   }
 
-  save(): void {
+  async save(): Promise<void> {
     const name = this.sketchName().trim();
-    if (!name) {
-      this.error.set('El nombre no puede estar vacío.');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
+      this.error.set('El nombre debe tener de 3 a 20 caracteres: letras, números o guion bajo.');
       return;
     }
 
-    const sketch = this.profile.update({
+    this.saving.set(true);
+    const err = await this.profile.update({
       name,
       bio: this.sketchBio().trim(),
-      banner: this.sketchBanner(),
-      avatar: this.sketchAvatar(),
+      bannerFile: this.bannerFile,
+      removeBanner: this.sketchBanner() === null,
+      avatarFile: this.avatarFile,
+      removeAvatar: this.sketchAvatar() === null,
     });
+    this.saving.set(false);
 
-    if (!sketch) {
-      this.error.set('No se pudo guardar: las imágenes son muy pesadas.');
+    if (err) {
+      this.error.set(err);
       return;
     }
     this.edit.set(false);
   }
 
   remove(tipe: Tipe): void {
-    (tipe === 'banner' ? this.sketchBanner : this.sketchAvatar).set(null);
+    if (tipe === 'banner') {
+      this.sketchBanner.set(null);
+      this.bannerFile = null;
+    } else {
+      this.sketchAvatar.set(null);
+      this.avatarFile = null;
+    }
   }
 
   async onFileSelected(event: Event, tipe: Tipe): Promise<void> {
@@ -126,7 +146,13 @@ export class Profile {
 
     this.error.set('');
     const dataUrl = await this.readFile(file);
-    (tipe === 'banner' ? this.sketchBanner : this.sketchAvatar).set(dataUrl);
+    if (tipe === 'banner') {
+      this.sketchBanner.set(dataUrl);
+      this.bannerFile = file;
+    } else {
+      this.sketchAvatar.set(dataUrl);
+      this.avatarFile = file;
+    }
   }
 
   private readFile(file: File): Promise<string> {
@@ -136,5 +162,10 @@ export class Profile {
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(file);
     });
+  }
+
+  async loguout(): Promise<void> {
+    await this.auth.signOut();
+    await this.router.navigate(['/home']);
   }
 }

@@ -4,6 +4,7 @@ import { Login } from './login/login';
 import { Signup } from './signup/signup';
 import { Homelogin } from './homelogin/homelogin';
 import { Profile } from './homelogin/profile/profile';
+import { authGuard, guestGuard } from './services/auth.guard';
 
 export const routes: Routes = [
     {
@@ -13,22 +14,27 @@ export const routes: Routes = [
     },
     {
         path: 'home',
-        component: Home
+        component: Home,
+        canActivate: [guestGuard]
     },
     {
         path: 'login',
-        component: Login
+        component: Login,
+        canActivate: [guestGuard]
     },
     {
         path: 'signup',
-        component: Signup
+        component: Signup,
+        canActivate: [guestGuard]
     },
     {
         path: 'homelogin',
-        component: Homelogin
+        component: Homelogin,
+        canActivate: [authGuard]
     },
     {
         path: 'profile',
-        component: Profile
+        component: Profile,
+        canActivate: [authGuard]
     }
 ];

@@ -1,10 +1,10 @@
 <div class="container-fluid py-4">
-  <header class="app-header">
-    <div class="header-right">
-      <button class="btn btn-primary header-btn" routerLink="/home">Regresar</button>
-    </div>
-  </header>
-  <hr>
+    <header class="app-header">
+        <div class="header-right">
+            <button class="btn btn-primary header-btn" routerLink="/home">Regresar</button>
+        </div>
+    </header>
+    <hr>
 </div>
 
 <div class="container d-flex justify-content-center align-items-center my-2">
@@ -14,16 +14,23 @@
 
             <div class="mb-3">
                 <h6>Correo Electrónico</h6>
-                <input type="email" class="form-control" id="email" name="email" placeholder="Gmail" ngModel required>
+                <input type="email" class="form-control" name="email" placeholder="correo@ejemplo.com" ngModel required
+                    autocomplete="email">
             </div>
 
             <div class="mb-3">
                 <h6>Contraseña</h6>
-                <input type="password" class="form-control" name="password" id="password" placeholder="Contraseña"
-                    ngModel required>
+                <input type="password" class="form-control" name="password" placeholder="Contraseña" ngModel required
+                    autocomplete="current-password">
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Iniciar Sesión</button>
+            @if (error()) {
+            <div class="text-danger mb-3" role="alert">{{ error() }}</div>
+            }
+
+            <button type="submit" class="btn btn-primary w-100" [disabled]="loading()">
+                {{ loading() ? 'Entrando...' : 'Iniciar Sesión' }}
+            </button>
         </form>
 
         <div class="text-center mt-3">
@@ -35,5 +42,4 @@
             <a routerLink="/signup">Regístrate</a>
         </div>
     </div>
-
 </div>

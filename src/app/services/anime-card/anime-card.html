@@ -2,20 +2,23 @@
   <div class="cover">
     <img [src]="card().imageUrl" [alt]="card().title">
 
-    @if (card().estado) {
-    <span class="cover-badge">{{ card().estado }}</span>
+    @if (interactive()) {
+      @if (card().estado) {
+      <span class="cover-badge">{{ card().estado }}</span>
+      }
+      <button type="button" class="heart" [class.on]="card().favorito" (click)="favorito.emit()"
+        [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
+        {{ card().favorito ? '♥' : '♡' }}
+      </button>
     }
-
-    <button type="button" class="heart" [class.on]="card().favorito" (click)="favorito.emit()"
-      [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
-      {{ card().favorito ? '♥' : '♡' }}
-    </button>
   </div>
 
   <h3>{{ card().title }}</h3>
 
+  @if (interactive()) {
   <div class="options">
-    <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+    <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())">
       Opciones ▾
     </button>
     @if (menuOpen()) {
@@ -24,9 +27,10 @@
       <li><button type="button" (click)="change(e)">Añadir a {{ e }}</button></li>
       }
       @if (card().estado) {
-      <li class="menu-divider"><button type="button" (click)="change(null)">Quitar</button></li>
+      <li class="menu-divider"><button type="button" (click)="change(null)">Quitar estado</button></li>
       }
     </ul>
     }
   </div>
+  }
 </article>

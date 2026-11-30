@@ -18,7 +18,6 @@
   background: var(--default-avatar);
 }
 
-/* EDITOR */
 .editor-backdrop {
   position: fixed;
   inset: 0;
@@ -104,7 +103,6 @@
   padding-inline: clamp(12px, 3vw, 40px);
 }
 
-/* ENCABEZADO */
 .app-header {
   display: flex;
   align-items: center;
@@ -135,7 +133,6 @@ hr {
   margin-block: 24px;
 }
 
-/* BANNER Y FOTO DE PERFIL */
 .media-section {
   position: relative;
   width: 100%;
@@ -181,7 +178,6 @@ hr {
   background: rgb(0 0 0 / 75%);
 }
 
-/* FOTO DE PERFIL */
 .media-img {
   position: absolute;
   left: 50%;
@@ -202,7 +198,6 @@ hr {
   outline-offset: 3px;
 }
 
-/* RESUMEN */
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -229,7 +224,6 @@ hr {
   color: #adb5bd;
 }
 
-/* PESTAÑAS */
 .tabs-bar {
   display: flex;
   flex-wrap: wrap;
@@ -308,7 +302,6 @@ hr {
   padding: 40px 0;
 }
 
-/* TABLETS */
 @media (min-width: 601px) and (max-width: 1024px) {
   .media-banner {
     height: 280px;

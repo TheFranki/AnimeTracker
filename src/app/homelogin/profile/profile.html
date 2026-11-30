@@ -2,7 +2,7 @@
     <header class="app-header">
         <h2 class="header-left">{{ titulo }}</h2>
         <div class="header-right">
-            <button class="btn btn-primary header-btn" [routerLink]="['/home']">Cerrar Sesión</button>
+            <button class="btn btn-primary header-btn" type="button" (click)="loguout()">Cerrar Sesión</button>
             <button class="btn btn-primary header-btn" [routerLink]="['/homelogin']">Regresar</button>
         </div>
     </header>
@@ -135,7 +135,9 @@
 
         <div class="d-flex justify-content-end gap-2">
             <button class="btn btn-secondary" type="button" (click)="cancell()">Cancelar</button>
-            <button class="btn btn-primary" type="button" (click)="save()">Guardar</button>
+            <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">
+                {{ saving() ? 'Guardando...' : 'Guardar' }}
+            </button>
         </div>
     </div>
 </div>

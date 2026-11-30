@@ -1,37 +1,124 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { AuthService } from './auth';
 
-const key = 'profile';
+const BUCKET = 'profile-media';
+const EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
 
-@Injectable({providedIn: 'root'})
+export type ProfileUpdate = {
+  name: string;
+  bio: string;
+  bannerFile: File | null;
+  removeBanner: boolean;
+  avatarFile: File | null;
+  removeAvatar: boolean;
+};
+
+@Injectable({ providedIn: 'root' })
 export class ProfileService {
-    readonly name = signal('usuario');
-    readonly bio = signal('');
-    readonly banner = signal<string | null>(null);
-    readonly avatar = signal<string | null>(null);
+  private auth = inject(AuthService);
 
-    constructor(){
-        try{
-            const saved = localStorage.getItem(key);
-            if(saved){
-                const{name, bio, banner, avatar} = JSON.parse(saved);
-                if(name) this.name.set(name);
-                this.bio.set(bio ?? '');
-                this.banner.set(banner ?? null);
-                this.avatar.set(avatar ?? null);
-            }
-        }catch{}
+  readonly name = signal('');
+  readonly bio = signal('');
+  readonly banner = signal<string | null>(null);
+  readonly avatar = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const uid = this.auth.userId();
+      untracked(() => void this.load(uid));
+    });
+  }
+
+  private async load(uid: string | null): Promise<void> {
+    if (!uid) {
+      this.name.set('');
+      this.bio.set('');
+      this.banner.set(null);
+      this.avatar.set(null);
+      return;
     }
 
-  update(data: { name: string; bio: string; banner: string | null; avatar: string | null }): boolean {
+    const { data } = await this.auth.supabase
+      .from('profiles')
+      .select('username,bio,avatar_url,banner_url')
+      .eq('id', uid)
+      .maybeSingle();
+
+    if (this.auth.userId() !== uid || !data) return;
+    this.name.set(data.username);
+    this.bio.set(data.bio ?? '');
+    this.banner.set(data.banner_url);
+    this.avatar.set(data.avatar_url);
+  }
+
+  async update(u: ProfileUpdate): Promise<string | null> {
+    const uid = this.auth.userId();
+    if (!uid) return 'Tu sesión expiró. Inicia sesión de nuevo.';
+
+    const storage = this.auth.supabase.storage.from(BUCKET);
+    const uploaded: string[] = [];
+    const obsolete: string[] = [];
+
+    const resolve = async (
+      kind: 'banner' | 'avatar',
+      file: File | null,
+      remove: boolean,
+      current: string | null
+    ): Promise<string | null> => {
+      if (file) {
+        const path = `${uid}/${kind}-${Date.now()}.${EXT[file.type] ?? 'png'}`;
+        const { error } = await storage.upload(path, file, {
+          contentType: file.type,
+          cacheControl: '31536000',
+        });
+        if (error) throw new Error(`No se pudo subir ${kind === 'banner' ? 'el banner' : 'la foto'}.`);
+        uploaded.push(path);
+        if (current) obsolete.push(current);
+        return storage.getPublicUrl(path).data.publicUrl;
+      }
+      if (remove) {
+        if (current) obsolete.push(current);
+        return null;
+      }
+      return current;
+    };
+
     try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch {
-      return false;
+      const banner = await resolve('banner', u.bannerFile, u.removeBanner, this.banner());
+      const avatar = await resolve('avatar', u.avatarFile, u.removeAvatar, this.avatar());
+
+      const { error } = await this.auth.supabase
+        .from('profiles')
+        .update({ username: u.name, bio: u.bio, avatar_url: avatar, banner_url: banner })
+        .eq('id', uid);
+
+      if (error) {
+        throw new Error(
+          error.code === '23505' ? 'Ese nombre de usuario ya está en uso.' : 'No se pudo guardar el perfil.'
+        );
+      }
+
+      this.name.set(u.name);
+      this.bio.set(u.bio);
+      this.banner.set(banner);
+      this.avatar.set(avatar);
+
+      const old = obsolete.map(url => this.pathOf(url)).filter((p): p is string => !!p);
+      if (old.length) await storage.remove(old);
+      return null;
+    } catch (e) {
+      if (uploaded.length) await storage.remove(uploaded);
+      return e instanceof Error ? e.message : 'No se pudo guardar el perfil.';
     }
-    this.name.set(data.name);
-    this.bio.set(data.bio);
-    this.banner.set(data.banner);
-    this.avatar.set(data.avatar);
-    return true;
+  }
+
+  private pathOf(url: string): string | null {
+    const i = url.indexOf(`/${BUCKET}/`);
+    return i < 0 ? null : decodeURIComponent(url.slice(i + BUCKET.length + 2).split('?')[0]);
   }
 }
