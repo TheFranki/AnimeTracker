@@ -36,14 +36,14 @@ export class animeService {
         this.error.set('');
         const sb = this.auth.supabase;
 
-        const { data: animes, error } = await sb.from('anime').select('id,title,image_url').order('id');
-        if (mine !== this.loadId) return;
-        if (error || !animes) {
-            this.error.set('No se pudieron cargar los animes.');
-            this.cards.set([]);
-            this.loading.set(false);
-            return;
-        }
+        const { data: animes, error } = await sb
+            .from('anime')
+            .select('id,title,image_url')
+            .order('id');
+
+        console.log('ANIMES:', animes);
+        console.log('ERROR:', error);
+        console.log('IMÁGENES:', animes?.map(a => a.image_url));
 
         const marks = new Map<number, MarkRow>();
         if (uid) {
