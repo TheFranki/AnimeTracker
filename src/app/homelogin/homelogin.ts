@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { animeService, status } from '../services/anime';
@@ -7,7 +6,7 @@ import { AnimeCard } from '../services/anime-card/anime-card';
 import { ProfileService } from '../services/profile';
 
 @Component({
-  imports: [CommonModule, RouterLink, FormsModule, AnimeCard],
+  imports: [RouterLink, FormsModule, AnimeCard],
   selector: 'app-homelogin',
   styleUrl: './homelogin.css',
   templateUrl: './homelogin.html',
@@ -17,22 +16,37 @@ export class Homelogin {
   private profile = inject(ProfileService);
 
   titulo = 'AniList';
+  search = signal('');
+
+  cards = this.anime.cards;
+  loading = this.anime.loading;
+  error = this.anime.error;
+  hasMore = this.anime.hasMore;
 
   profileImage = computed(() => this.profile.avatar());
   profileName = computed(() => this.profile.name());
-  initial = computed(() => (this.profile.name().trim().charAt(0) || '?').toUpperCase());
-  search = signal('');
+
+  private first = true;
+
+  constructor() {
+    effect(onCleanup => {
+      const q = this.search();
+      const delay = this.first ? 0 : 400;
+      this.first = false;
+      const t = setTimeout(() => void this.anime.search(q), delay);
+      onCleanup(() => clearTimeout(t));
+    });
+  }
 
   toggleFavorito(id: number): void {
-    this.anime.toggleFavorito(id);
+    void this.anime.toggleFavorito(id);
   }
 
   addStatus(id: number, estado: status | null): void {
-    this.anime.setStatus(id, estado);
+    void this.anime.setStatus(id, estado);
   }
 
-  cardsFilter = computed(() => {
-    const q = this.search().toLowerCase().trim();
-    return this.anime.cards().filter(c => c.title.toLowerCase().includes(q));
-  });
+  loadMore(): void {
+    void this.anime.loadMore();
+  }
 }

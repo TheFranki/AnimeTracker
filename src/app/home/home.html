@@ -1,19 +1,23 @@
-<div class="container-fluid py-4">
-    <header class="app-header">
-        <h2 class="header-left">{{ titulo }}</h2>
-        <div class="header-center anime-search">
-            <input type="search" id="search" name="search" placeholder="Buscar anime" [(ngModel)]="search">
-        </div>
-        <div class="header-right">
-            <button class="btn btn-primary header-btn" routerLink="/login">Iniciar Sesión</button>
-        </div>
-    </header>
-    <hr>
-</div>
+<div class="container-fluid">
+    @if (error()) {
+    <p class="text-danger text-center" role="alert">{{ error() }}</p>
+    }
 
+    <div class="collection-grid">
+        @for (card of cards(); track card.id) {
+        <app-anime-card [card]="card" [interactive]="false" />
+        }
+    </div>
 
-<div class="collection-grid">
-    @for (card of cardsFilter(); track card.id) {
-    <app-anime-card [card]="card" [interactive]="false" />
+    @if (loading()) {
+    <p class="text-center text-secondary py-4">Cargando...</p>
+    } @else if (!error() && cards().length === 0) {
+    <p class="text-center text-secondary py-5">No se encontraron animes.</p>
+    }
+
+    @if (hasMore() && !loading()) {
+    <div class="text-center pb-4">
+        <button class="btn btn-primary" type="button" (click)="loadMore()">Cargar más</button>
+    </div>
     }
 </div>

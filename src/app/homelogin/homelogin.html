@@ -20,8 +20,9 @@
 
 <div class="container-fluid">
     <div class="collection-grid">
-        @for (card of cardsFilter(); track card.id) {
-        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)" (status)="addStatus(card.id, $event)" />
+        @for (card of cards(); track card.id) {
+        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)"
+    (status)="addStatus(card.id, $event)" />
         }
     </div>
 </div>

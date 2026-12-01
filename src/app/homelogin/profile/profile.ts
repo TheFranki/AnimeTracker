@@ -22,7 +22,6 @@ type tab = 'Pendientes' | 'Finalizados' | 'Favoritos' | 'Próximamente' | 'Todos
 export class Profile {
   private anime = inject(animeService);
   private profile = inject(ProfileService);
-
   private auth = inject(AuthService);
   private router = inject(Router);
 
@@ -36,14 +35,20 @@ export class Profile {
   bio = this.profile.bio;
   bannerUrl = this.profile.banner;
   avatarUrl = this.profile.avatar;
+  adultAllowed = this.profile.adultAllowed;
 
   edit = signal(false);
+  saving = signal(false);
 
   sketchName = signal('');
   sketchBio = signal('');
   sketchBanner = signal<string | null>(null);
   sketchAvatar = signal<string | null>(null);
+  sketchAdult = signal(false);
   error = signal('');
+
+  private bannerFile: File | null = null;
+  private avatarFile: File | null = null;
 
   tab = signal<tab>('Todos');
   query = signal('');
@@ -57,33 +62,30 @@ export class Profile {
   }
 
   count(tab: tab): number {
-    return this.anime.cards().filter(this.matches(tab)).length;
+    return this.anime.mine().filter(this.matches(tab)).length;
   }
 
   visible = computed(() => {
     const q = this.query().toLowerCase().trim();
-    return this.anime.cards()
+    return this.anime.mine()
       .filter(this.matches(this.tab()))
       .filter(c => c.title.toLowerCase().includes(q));
   });
 
   toggleFavorito(id: number): void {
-    this.anime.toggleFavorito(id);
+    void this.anime.toggleFavorito(id);
   }
 
   addStatus(id: number, estado: status | null): void {
-    this.anime.setStatus(id, estado);
+    void this.anime.setStatus(id, estado);
   }
-
-  private bannerFile: File | null = null;
-  private avatarFile: File | null = null;
-  saving = signal(false);
 
   avatarEdit(): void {
     this.sketchBanner.set(this.bannerUrl());
     this.sketchAvatar.set(this.avatarUrl());
     this.sketchName.set(this.userName());
     this.sketchBio.set(this.bio());
+    this.sketchAdult.set(this.profile.showAdult());
     this.bannerFile = null;
     this.avatarFile = null;
     this.error.set('');
@@ -101,6 +103,7 @@ export class Profile {
       return;
     }
 
+    const adultBefore = this.profile.showAdult();
     this.saving.set(true);
     const err = await this.profile.update({
       name,
@@ -109,6 +112,7 @@ export class Profile {
       removeBanner: this.sketchBanner() === null,
       avatarFile: this.avatarFile,
       removeAvatar: this.sketchAvatar() === null,
+      showAdult: this.sketchAdult(),
     });
     this.saving.set(false);
 
@@ -116,6 +120,7 @@ export class Profile {
       this.error.set(err);
       return;
     }
+    if (this.profile.showAdult() !== adultBefore) await this.anime.reload();
     this.edit.set(false);
   }
 

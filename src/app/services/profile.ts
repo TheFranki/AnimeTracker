@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
+import { Profile } from '../homelogin/profile/profile';
 
 const BUCKET = 'profile-media';
 const EXT: Record<string, string> = {
@@ -16,6 +17,15 @@ export type ProfileUpdate = {
   removeBanner: boolean;
   avatarFile: File | null;
   removeAvatar: boolean;
+  showAdult: boolean;
+};
+
+
+const isAdultAge = (birth?: string | null): boolean => {
+  if (!birth) return false;
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - 18);
+  return new Date(`${birth}T00:00:00`) <= limit;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -26,6 +36,8 @@ export class ProfileService {
   readonly bio = signal('');
   readonly banner = signal<string | null>(null);
   readonly avatar = signal<string | null>(null);
+  readonly showAdult = signal(false);
+  readonly adultAllowed = signal(false);
 
   constructor() {
     effect(() => {
@@ -40,20 +52,27 @@ export class ProfileService {
       this.bio.set('');
       this.banner.set(null);
       this.avatar.set(null);
+      this.showAdult.set(false);
+      this.adultAllowed.set(false);
       return;
     }
 
-    const { data } = await this.auth.supabase
+    const { data, error } = await this.auth.supabase
       .from('profiles')
-      .select('username,bio,avatar_url,banner_url')
+      .select('username,bio,avatar_url,banner_url,birth_date,show_adult')
       .eq('id', uid)
       .maybeSingle();
+
+    if (error) console.error('profiles select:', error);
+    if (!data) console.warn('profiles select: no hay perfil para este usuario', uid);
 
     if (this.auth.userId() !== uid || !data) return;
     this.name.set(data.username);
     this.bio.set(data.bio ?? '');
     this.banner.set(data.banner_url);
     this.avatar.set(data.avatar_url);
+    this.adultAllowed.set(isAdultAge(data.birth_date));
+    this.showAdult.set(!!data.show_adult && isAdultAge(data.birth_date));
   }
 
   async update(u: ProfileUpdate): Promise<string | null> {
@@ -76,7 +95,10 @@ export class ProfileService {
           contentType: file.type,
           cacheControl: '31536000',
         });
-        if (error) throw new Error(`No se pudo subir ${kind === 'banner' ? 'el banner' : 'la foto'}.`);
+        if (error) {
+          console.error('storage upload:', error);
+          throw new Error(`No se pudo subir ${kind === 'banner' ? 'el banner' : 'la foto'}.`);
+        }
         uploaded.push(path);
         if (current) obsolete.push(current);
         return storage.getPublicUrl(path).data.publicUrl;
@@ -91,22 +113,36 @@ export class ProfileService {
     try {
       const banner = await resolve('banner', u.bannerFile, u.removeBanner, this.banner());
       const avatar = await resolve('avatar', u.avatarFile, u.removeAvatar, this.avatar());
+      const showAdult = u.showAdult && this.adultAllowed();
 
-      const { error } = await this.auth.supabase
+      const { data: rows, error } = await this.auth.supabase
         .from('profiles')
-        .update({ username: u.name, bio: u.bio, avatar_url: avatar, banner_url: banner })
-        .eq('id', uid);
+        .update({
+          username: u.name,
+          bio: u.bio,
+          avatar_url: avatar,
+          banner_url: banner,
+          show_adult: showAdult,
+        })
+        .eq('id', uid)
+        .select('id');
 
       if (error) {
+        console.error('profiles update:', error);
         throw new Error(
           error.code === '23505' ? 'Ese nombre de usuario ya está en uso.' : 'No se pudo guardar el perfil.'
         );
+      }
+      if (!rows || rows.length === 0) {
+        console.error('profiles update: 0 filas modificadas (¿falta el perfil?)');
+        throw new Error('No se encontró tu perfil en la base de datos.');
       }
 
       this.name.set(u.name);
       this.bio.set(u.bio);
       this.banner.set(banner);
       this.avatar.set(avatar);
+      this.showAdult.set(showAdult);
 
       const old = obsolete.map(url => this.pathOf(url)).filter((p): p is string => !!p);
       if (old.length) await storage.remove(old);

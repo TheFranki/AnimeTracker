@@ -90,7 +90,7 @@ export class Signup {
       if (data.session) {
         await this.router.navigate(['/homelogin']);
       } else {
-        this.info.set('Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.');
+        this.info.set('Cuenta creada. \n Revisa tu correo para confirmar y luego inicia sesión.');
       }
     } finally {
       this.loading.set(false);
