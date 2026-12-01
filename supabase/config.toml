@@ -1,0 +1,5 @@
+[functions.anime-detail]
+verify_jwt = false
+
+[functions.anime-search]
+verify_jwt = false
