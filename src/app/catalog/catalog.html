@@ -1,0 +1,69 @@
+<div class="container-fluid py-4">
+    <header class="app-header">
+        <h2 class="header-left">{{ titulo }}</h2>
+        <div class="header-center anime-search">
+            <input type="search" id="search" name="search" placeholder="Buscar anime" [(ngModel)]="search">
+        </div>
+        <div class="header-right">
+            <ng-content />
+        </div>
+    </header>
+    <hr>
+
+    <div class="filters" role="group" aria-label="Filtros">
+        <select class="form-select form-select-sm" aria-label="Tipo" [(ngModel)]="format">
+            @for (o of formats; track o[0]) {
+            <option [value]="o[0]">{{ o[1] }}</option>
+            }
+        </select>
+        <select class="form-select form-select-sm" aria-label="Género" [(ngModel)]="genre">
+            @for (o of genres; track o[0]) {
+            <option [value]="o[0]">{{ o[1] }}</option>
+            }
+        </select>
+        <select class="form-select form-select-sm" aria-label="Año" [(ngModel)]="year">
+            <option value="">Todos los años</option>
+            @for (y of years; track y) {
+            <option [value]="y">{{ y }}</option>
+            }
+        </select>
+        <select class="form-select form-select-sm" aria-label="Emisión" [(ngModel)]="airing">
+            @for (o of airings; track o[0]) {
+            <option [value]="o[0]">{{ o[1] }}</option>
+            }
+        </select>
+        <select class="form-select form-select-sm" aria-label="Ordenar por" [(ngModel)]="sort">
+            @for (o of sorts; track o[0]) {
+            <option [value]="o[0]">{{ o[1] }}</option>
+            }
+        </select>
+        @if (hasFilters()) {
+        <button class="btn btn-sm btn-outline-secondary" type="button" (click)="clear()">Limpiar</button>
+        }
+    </div>
+</div>
+
+<div class="container-fluid">
+    @if (error()) {
+    <p class="text-danger text-center" role="alert">{{ error() }}</p>
+    }
+
+    <div class="collection-grid">
+        @for (card of cards(); track card.id) {
+        <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggleFavorito(card.id)"
+            (status)="addStatus(card.id, $event)" />
+        }
+    </div>
+
+    @if (loading()) {
+    <p class="text-center text-secondary py-4">Cargando...</p>
+    } @else if (!error() && cards().length === 0) {
+    <p class="text-center text-secondary py-5">No se encontraron animes.</p>
+    }
+
+    @if (hasMore() && !loading()) {
+    <div class="text-center pb-4">
+        <button class="btn btn-primary" type="button" (click)="loadMore()">Cargar más</button>
+    </div>
+    }
+</div>

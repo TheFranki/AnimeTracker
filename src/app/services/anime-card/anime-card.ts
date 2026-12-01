@@ -1,34 +1,40 @@
-import { Component, ElementRef, HostListener, inject, output, signal, input } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { cardContent, status } from '../anime';
+import { FORMAT_LABEL } from '../anime-labels';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-anime-card',
   styleUrl: './anime-card.css',
   templateUrl: './anime-card.html',
 })
-
 export class AnimeCard {
   card = input.required<cardContent>();
+  interactive = input(true);
   favorito = output<void>();
   status = output<status | null>();
 
-  interactive = input(true);
-
   readonly estado: status[] = ['Pendientes', 'Finalizados', 'Próximamente'];
-  
   menuOpen = signal(false);
+
+  meta = computed(() => {
+    const c = this.card();
+    return [c.year, c.format ? (FORMAT_LABEL[c.format] ?? c.format) : null]
+      .filter(Boolean)
+      .join(' · ');
+  });
 
   private host = inject(ElementRef<HTMLElement>);
 
-  change(e: status | null): void{
+  change(e: status | null): void {
     this.status.emit(e);
     this.menuOpen.set(false);
   }
 
   @HostListener('document:click', ['$event'])
-  onDocClick(event: Event): void{
-    if(!this.host.nativeElement.contains(event.target)){
+  onDocClick(event: Event): void {
+    if (!this.host.nativeElement.contains(event.target)) {
       this.menuOpen.set(false);
     }
   }

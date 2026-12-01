@@ -3,16 +3,43 @@ import { AuthService } from './auth';
 
 export type status = 'Pendientes' | 'Finalizados' | 'Próximamente';
 
+export type Filters = {
+    search: string;
+    format: string;
+    genre: string;
+    year: string;
+    airing: string;
+    sort: string;
+};
+
 export type cardContent = {
     id: number;
     title: string;
     imageUrl: string;
     favorito: boolean;
     estado: status | null;
+    year: number | null;
+    format: string | null;
 };
 
-type AnimeRow = { id: number; title: string; image_url: string };
-type Mark = { favorito: boolean; estado: status | null };
+export type AnimeDetail = {
+    id: number;
+    title: string;
+    image_url: string;
+    year: number | null;
+    format: string | null;
+    status: string | null;
+    genres: string[];
+    score: number | null;
+    episodes: number | null;
+    duration: number | null;
+    season: string | null;
+    studios: string[];
+    synopsis: string | null;
+};
+
+type AnimeRow = { id: number; title: string; image_url: string; year: number | null; format: string | null };
+export type Mark = { favorito: boolean; estado: status | null };
 type SearchResult = { items: AnimeRow[]; hasNext: boolean };
 type MarkRow = Mark & { anime_id: number; anime: AnimeRow | null };
 
@@ -28,7 +55,8 @@ export class animeService {
     readonly error = signal('');
     readonly hasMore = signal(false);
 
-    private query = '';
+    private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '' };
+    private filterKey = '';
     private page = 0;
     private requestId = 0;
 
@@ -56,18 +84,9 @@ export class animeService {
             untracked(() => void this.onUserChange(uid));
         });
     }
-    reload(): Promise<void> {
-        return this.onUserChange(this.auth.userId());
-    }
 
-    private async onUserChange(uid: string | null): Promise<void> {
-        const hadCatalog = this.page > 0;
-        this.known.set(new Map());
-        this.catalogIds.set([]);
-        this.hasMore.set(false);
-        this.page = 0;
-        await this.loadMarks(uid);
-        if (hadCatalog) await this.fetchPage();
+    markOf(id: number): Mark {
+        return this.marks().get(id) ?? { favorito: false, estado: null };
     }
 
     private toCard(id: number): cardContent | null {
@@ -80,6 +99,8 @@ export class animeService {
             imageUrl: row.image_url,
             favorito: m?.favorito ?? false,
             estado: m?.estado ?? null,
+            year: row.year ?? null,
+            format: row.format ?? null,
         };
     }
 
@@ -91,10 +112,11 @@ export class animeService {
         });
     }
 
-    async search(query: string): Promise<void> {
-        const q = query.trim();
-        if (q === this.query && this.page > 0) return;
-        this.query = q;
+    async applyFilters(f: Filters): Promise<void> {
+        const key = JSON.stringify(f);
+        if (key === this.filterKey && this.page > 0) return;
+        this.filterKey = key;
+        this.filters = f;
         this.page = 0;
         this.catalogIds.set([]);
         this.hasMore.set(false);
@@ -111,8 +133,17 @@ export class animeService {
         this.loading.set(true);
         this.error.set('');
 
+        const f = this.filters;
         const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
-            body: { search: this.query, page: this.page + 1 },
+            body: {
+                search: f.search,
+                format: f.format,
+                genre: f.genre,
+                year: f.year,
+                status: f.airing,
+                sort: f.sort,
+                page: this.page + 1,
+            },
         });
         if (mine !== this.requestId) return;
 
@@ -132,6 +163,35 @@ export class animeService {
         this.hasMore.set(data.hasNext);
     }
 
+    async detail(id: number): Promise<AnimeDetail | null> {
+        const { data, error } = await this.auth.supabase.functions.invoke<AnimeDetail>('anime-detail', {
+            body: { id },
+        });
+        if (error) {
+            const body = await (error as any).context?.json?.().catch(() => null);
+            console.error('anime-detail:', error.message, body);
+        }
+        if (error || !data || !data.id) return null;
+        this.addKnown([{
+            id: data.id, title: data.title, image_url: data.image_url, year: data.year, format: data.format,
+        }]);
+        return data;
+    }
+
+    reload(): Promise<void> {
+        return this.onUserChange(this.auth.userId());
+    }
+
+    private async onUserChange(uid: string | null): Promise<void> {
+        const hadCatalog = this.page > 0;
+        this.known.set(new Map());
+        this.catalogIds.set([]);
+        this.hasMore.set(false);
+        this.page = 0;
+        await this.loadMarks(uid);
+        if (hadCatalog) await this.fetchPage();
+    }
+
     private async loadMarks(uid: string | null): Promise<void> {
         if (!uid) {
             this.marks.set(new Map());
@@ -140,7 +200,7 @@ export class animeService {
 
         const { data, error } = await this.auth.supabase
             .from('user_anime')
-            .select('anime_id,favorito,estado,anime(id,title,image_url)')
+            .select('anime_id,favorito,estado,anime(id,title,image_url,year,format)')
             .eq('user_id', uid);
 
         if (this.auth.userId() !== uid) return;
@@ -160,12 +220,12 @@ export class animeService {
     }
 
     async toggleFavorito(id: number): Promise<void> {
-        const m = this.marks().get(id) ?? { favorito: false, estado: null };
+        const m = this.markOf(id);
         await this.save(id, { favorito: !m.favorito, estado: m.estado });
     }
 
     async setStatus(id: number, estado: status | null): Promise<void> {
-        const m = this.marks().get(id) ?? { favorito: false, estado: null };
+        const m = this.markOf(id);
         await this.save(id, { favorito: m.favorito, estado });
     }
 

@@ -1,0 +1,33 @@
+.anime-search {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  padding: 8px 15px;
+  border: 1px solid #ccc;
+  border-radius: 25px;
+  background: rgb(255, 255, 255);
+  gap: 10px;
+  margin: 0 auto;
+}
+
+.anime-search input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  min-width: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.filters .form-select {
+  flex: 1 1 150px;
+  max-width: 220px;
+}

@@ -5,6 +5,7 @@ import { Signup } from './signup/signup';
 import { Homelogin } from './homelogin/homelogin';
 import { Profile } from './homelogin/profile/profile';
 import { authGuard, guestGuard } from './services/auth.guard';
+import { AnimeDetailPage } from './anime-detail/anime-detail';
 
 export const routes: Routes = [
     {
@@ -36,5 +37,9 @@ export const routes: Routes = [
         path: 'profile',
         component: Profile,
         canActivate: [authGuard]
+    },
+    {
+        path: 'anime/:id',
+        component: AnimeDetailPage
     }
 ];

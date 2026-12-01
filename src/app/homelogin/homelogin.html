@@ -1,28 +1,9 @@
-<div class="container-fluid py-4">
-    <header class="app-header">
-        <h2 class="header-left">{{ titulo }}</h2>
-        <div class="header-center anime-search">
-            <input type="search" id="search" name="search" placeholder="Buscar anime" [(ngModel)]="search">
-        </div>
-        <div class="header-right">
-            <a routerLink="/profile" class="profile-link">
-                @if (profileImage()) {
-                <img [src]="profileImage()" [alt]="profileName()" class="profile">
-                } @else {
-                <div class="profile profile-default" role="img" [attr.aria-label]="profileName()">
-                </div>
-                }
-            </a>
-        </div>
-    </header>
-    <hr>
-</div>
-
-<div class="container-fluid">
-    <div class="collection-grid">
-        @for (card of cards(); track card.id) {
-        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)"
-    (status)="addStatus(card.id, $event)" />
+<app-catalog [interactive]="true">
+    <a routerLink="/profile" class="profile-link">
+        @if (profileImage()) {
+        <img [src]="profileImage()" [alt]="profileName()" class="profile">
+        } @else {
+        <div class="profile profile-default" role="img" [attr.aria-label]="profileName()"></div>
         }
-    </div>
-</div>
+    </a>
+</app-catalog>

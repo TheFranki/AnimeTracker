@@ -1,6 +1,9 @@
 <article class="collection-card">
   <div class="cover">
-    <img [src]="card().imageUrl" [alt]="card().title">
+    <a class="cover-link" [routerLink]="['/anime', card().id]"
+      [attr.aria-label]="'Ver detalles de ' + card().title">
+      <img [src]="card().imageUrl" [alt]="card().title" loading="lazy">
+    </a>
 
     @if (interactive()) {
       @if (card().estado) {
@@ -13,7 +16,8 @@
     }
   </div>
 
-  <h3>{{ card().title }}</h3>
+  <h3 [attr.title]="card().title">{{ card().title }}</h3>
+  <p class="meta">{{ meta() }}</p>
 
   @if (interactive()) {
   <div class="options">
