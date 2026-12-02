@@ -12,7 +12,7 @@ const CORS = {
 const QUERY = `
 query ($id: Int) {
   Media(id: $id, type: ANIME) {
-    id isAdult format status genres averageScore popularity episodes duration season
+    id isAdult format status genres popularity episodes duration season
     description(asHtml: false)
     startDate { year }
     title { romaji english }
@@ -22,7 +22,7 @@ query ($id: Int) {
 }`;
 
 const COLS =
-  'id,title,image_url,is_adult,year,format,status,genres,score,episodes,duration,season,studios,synopsis,detail_at';
+  'id,title,image_url,is_adult,year,format,status,genres,episodes,duration,season,studios,synopsis,detail_at';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -102,7 +102,6 @@ Deno.serve(async (req) => {
           format: media.format ?? null,
           status: media.status ?? null,
           genres: media.genres ?? [],
-          score: media.averageScore ?? null,
           popularity: media.popularity ?? null,
           episodes: media.episodes ?? null,
           duration: media.duration ?? null,

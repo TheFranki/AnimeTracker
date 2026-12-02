@@ -1,40 +1,41 @@
 <article class="collection-card">
   <div class="cover">
-    <a class="cover-link" [routerLink]="['/anime', card().id]"
-      [attr.aria-label]="'Ver detalles de ' + card().title">
+    <a class="cover-link" [routerLink]="['/anime', card().id]" [attr.aria-label]="'Ver detalles de ' + card().title">
       <img [src]="card().imageUrl" [alt]="card().title" loading="lazy">
     </a>
 
+    @if (card().estado) {
+    <span class="cover-badge">{{ card().estado }}</span>
+    }
+
     @if (interactive()) {
-      @if (card().estado) {
-      <span class="cover-badge">{{ card().estado }}</span>
-      }
-      <button type="button" class="heart" [class.on]="card().favorito" (click)="favorito.emit()"
-        [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
-        {{ card().favorito ? '♥' : '♡' }}
-      </button>
+    <button type="button" class="heart" [class.on]="card().favorito" (click)="favorito.emit()"
+      [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
+      {{ card().favorito ? '♥' : '♡' }}
+    </button>
+    } @else if (card().favorito) {
+    <span class="heart on static" role="img" aria-label="Favorito">♥</span>
     }
   </div>
 
   <h3 [attr.title]="card().title">{{ card().title }}</h3>
   <p class="meta">{{ meta() }}</p>
 
-  @if (interactive()) {
-  <div class="options">
-    <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(!menuOpen())">
-      Opciones ▾
-    </button>
-    @if (menuOpen()) {
-    <ul class="options-menu">
-      @for (e of estado; track e) {
-      <li><button type="button" (click)="change(e)">Añadir a {{ e }}</button></li>
+  <div class="card-foot">
+    @if (interactive()) {
+    <div class="options">
+      <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+        Estado ▾
+      </button>
+      @if (menuOpen()) {
+      <ul class="options-menu">
+        @for (e of estado; track e) {
+        <li><button type="button" (click)="change(e)">Añadir a {{ e }}</button></li>
+        }
+        @if (card().estado) {
+        <li class="menu-divider"><button type="button" (click)="change(null)">Quitar estado</button></li>
+        }
+      </ul>
       }
-      @if (card().estado) {
-      <li class="menu-divider"><button type="button" (click)="change(null)">Quitar estado</button></li>
-      }
-    </ul>
+    </div>
     }
-  </div>
-  }
-</article>

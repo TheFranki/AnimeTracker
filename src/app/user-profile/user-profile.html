@@ -1,0 +1,28 @@
+<div class="container-fluid py-4">
+    <header class="app-header">
+        <h2 class="header-left">My Anime Tracker</h2>
+        <div class="header-center">
+            <app-user-search />
+        </div>
+        <div class="header-right">
+            <button class="btn btn-primary header-btn" type="button" routerLink="/profile">Mi perfil</button>
+            <button class="btn btn-primary header-btn" type="button" routerLink="/homelogin">Inicio</button>
+        </div>
+    </header>
+    <hr>
+
+    @if (loading()) {
+    <p class="text-secondary">Cargando...</p>
+    } @else if (!profile()) {
+    <p class="text-center text-secondary py-5">No se encontró este usuario, o su perfil es privado.</p>
+    } @else {
+    @if (profile(); as p) {
+    <app-profile-card [banner]="p.banner_url" [avatar]="p.avatar_url" [name]="p.username" [bio]="p.bio"
+        [subtitle]="memberSince()" />
+
+    <app-collection [cards]="cards()" [interactive]="false" [heading]="'Colección de ' + p.username"
+        emptyText="Este usuario todavía no ha agregado animes." />
+        
+    }
+}
+</div>

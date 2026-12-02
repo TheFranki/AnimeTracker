@@ -1,7 +1,8 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Filters, animeService, status } from '../services/anime';
 import { GENRE_LABEL } from '../services/anime-labels';
+import { CatalogFilters } from '../services/catalog-filters';
 import { AnimeCard } from '../services/anime-card/anime-card';
 
 @Component({
@@ -12,10 +13,11 @@ import { AnimeCard } from '../services/anime-card/anime-card';
 })
 export class Catalog {
   private anime = inject(animeService);
+  private state = inject(CatalogFilters);
 
   interactive = input(false);
 
-  titulo = 'AniList';
+  titulo = 'My Anime Tracker';
 
   readonly formats: Array<[string, string]> = [
     ['', 'Todos los tipos'], ['TV', 'TV'], ['MOVIE', 'Película'],
@@ -31,20 +33,17 @@ export class Catalog {
     ['FINISHED', 'Finalizado'], ['NOT_YET_RELEASED', 'Próximamente'],
   ];
   readonly sorts: Array<[string, string]> = [
-    ['', 'Más populares'], ['SCORE_DESC', 'Mejor puntuación'],
+    ['', 'Más populares'],
     ['TITLE_ROMAJI', 'Título A-Z'], ['TITLE_ROMAJI_DESC', 'Título Z-A'],
   ];
 
-  search = signal('');
-  format = signal('');
-  genre = signal('');
-  year = signal('');
-  airing = signal('');
-  sort = signal('');
-
-  hasFilters = computed(
-    () => !!(this.format() || this.genre() || this.year() || this.airing() || this.sort())
-  );
+  search = this.state.search;
+  format = this.state.format;
+  genre = this.state.genre;
+  year = this.state.year;
+  airing = this.state.airing;
+  sort = this.state.sort;
+  hasFilters = this.state.hasFilters;
 
   cards = this.anime.cards;
   loading = this.anime.loading;
@@ -71,11 +70,7 @@ export class Catalog {
   }
 
   clear(): void {
-    this.format.set('');
-    this.genre.set('');
-    this.year.set('');
-    this.airing.set('');
-    this.sort.set('');
+    this.state.clearFilters();
   }
 
   toggleFavorito(id: number): void {

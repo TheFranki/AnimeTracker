@@ -1,0 +1,25 @@
+<section class="media-section">
+    <div class="banner-container">
+        @if (banner()) {
+        <img [src]="banner()" alt="" class="banner-bg" aria-hidden="true">
+        <img [src]="banner()" alt="banner" class="media-banner">
+        }
+        <ng-content />
+    </div>
+
+    @if (avatar()) {
+    <img [src]="avatar()" alt="Foto de perfil" class="media-img">
+    } @else {
+    <div class="media-img avatar-default" role="img" aria-label="Foto de perfil por defecto"></div>
+    }
+</section>
+
+<div class="profile-info">
+    <h3 class="username">{{ name() }}</h3>
+    @if (subtitle()) {
+    <p class="subtitle">{{ subtitle() }}</p>
+    }
+    @if (bio()) {
+    <p class="bio">{{ bio() }}</p>
+    }
+</div>

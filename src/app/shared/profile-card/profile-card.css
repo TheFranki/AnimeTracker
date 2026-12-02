@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  --avatar-size: 150px;
+  --default-banner: #343a40;
+  --default-avatar: #6c757d;
+}
+
+.media-section {
+  position: relative;
+  width: 100%;
+}
+
+.banner-container {
+  position: relative;
+  aspect-ratio: 4 / 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--default-banner);
+}
+
+.banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(20px) brightness(0.7);
+  transform: scale(1.1);
+}
+
+.media-banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.media-img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 50%);
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  object-fit: cover;
+  object-position: center;
+  border: 6px solid var(--profile-background, #212529);
+  border-radius: 50%;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+}
+
+.avatar-default {
+  background: var(--default-avatar);
+}
+
+.profile-info {
+  margin: calc(var(--avatar-size) / 2 + 12px) 0 24px;
+  text-align: center;
+}
+
+.username {
+  margin: 0 0 8px;
+  font-size: clamp(20px, 3vw, 28px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #adb5bd;
+}
+
+.bio {
+  max-width: 560px;
+  margin: 0 auto;
+  color: #adb5bd;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+@media (max-width: 600px) {
+  .banner-container {
+    aspect-ratio: 2 / 1;
+    border-radius: 12px;
+  }
+}

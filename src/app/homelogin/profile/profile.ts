@@ -1,9 +1,11 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { animeService, status } from '../../services/anime';
-import { AnimeCard } from '../../services/anime-card/anime-card';
-import { ProfileService } from '../../services/profile';
 import { AuthService } from '../../services/auth';
+import { ProfileService } from '../../services/profile';
+import { Collection } from '../../shared/collection/collection';
+import { ProfileCard } from '../../shared/profile-card/profile-card';
+import { UserSearch } from '../../shared/user-search/user-search';
 
 type Tipe = 'banner' | 'avatar';
 const maxSize = 5 * 1024 * 1024;
@@ -11,10 +13,8 @@ const permitted = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const maxName = 20;
 const maxBio = 250;
 
-type tab = 'Pendientes' | 'Finalizados' | 'Favoritos' | 'Próximamente' | 'Todos';
-
 @Component({
-  imports: [RouterLink, AnimeCard],
+  imports: [RouterLink, Collection, ProfileCard, UserSearch],
   selector: 'app-profile',
   styleUrl: './profile.css',
   templateUrl: './profile.html',
@@ -27,9 +27,10 @@ export class Profile {
 
   readonly maxName = maxName;
   readonly maxBio = maxBio;
-  readonly tabs: tab[] = ['Todos', 'Pendientes', 'Finalizados', 'Favoritos', 'Próximamente'];
 
   titulo = 'Mi Perfil';
+
+  mine = this.anime.mine;
 
   userName = this.profile.name;
   bio = this.profile.bio;
@@ -45,32 +46,12 @@ export class Profile {
   sketchBanner = signal<string | null>(null);
   sketchAvatar = signal<string | null>(null);
   sketchAdult = signal(false);
+  sketchPublic = signal(true);
+  isPublic = this.profile.isPublic;
   error = signal('');
 
   private bannerFile: File | null = null;
   private avatarFile: File | null = null;
-
-  tab = signal<tab>('Todos');
-  query = signal('');
-
-  private matches(tab: tab) {
-    return (c: { favorito: boolean; estado: string | null }) => {
-      if (tab === 'Todos') return c.favorito || c.estado !== null;
-      if (tab === 'Favoritos') return c.favorito;
-      return c.estado === tab;
-    };
-  }
-
-  count(tab: tab): number {
-    return this.anime.mine().filter(this.matches(tab)).length;
-  }
-
-  visible = computed(() => {
-    const q = this.query().toLowerCase().trim();
-    return this.anime.mine()
-      .filter(this.matches(this.tab()))
-      .filter(c => c.title.toLowerCase().includes(q));
-  });
 
   toggleFavorito(id: number): void {
     void this.anime.toggleFavorito(id);
@@ -86,6 +67,7 @@ export class Profile {
     this.sketchName.set(this.userName());
     this.sketchBio.set(this.bio());
     this.sketchAdult.set(this.profile.showAdult());
+    this.sketchPublic.set(this.profile.isPublic());
     this.bannerFile = null;
     this.avatarFile = null;
     this.error.set('');
@@ -113,6 +95,7 @@ export class Profile {
       avatarFile: this.avatarFile,
       removeAvatar: this.sketchAvatar() === null,
       showAdult: this.sketchAdult(),
+      isPublic: this.sketchPublic(),
     });
     this.saving.set(false);
 

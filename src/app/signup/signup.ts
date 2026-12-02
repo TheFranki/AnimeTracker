@@ -5,6 +5,8 @@ import { AuthService } from '../services/auth';
 
 const MIN_AGE = 13;
 
+const SYMBOLS = /[!@#$%^&*()_+\-=[\]{};':"\\|<>?,.\/`~]/;
+
 @Component({
   imports: [RouterLink, FormsModule],
   selector: 'app-signup',
@@ -54,6 +56,11 @@ export class Signup {
 
     if (this.password !== this.confirmPassword) {
       this.error.set('Las contraseñas no coinciden.');
+      return;
+    }
+
+    if (!this.passwordValid){
+      this.error.set('La contraseña no cumple los requisitos.');
       return;
     }
 
@@ -117,7 +124,7 @@ export class Signup {
   private message(code?: string): string {
     switch (code) {
       case 'weak_password':
-        return 'La contraseña es muy débil (mínimo 8 caracteres).';
+        return 'La contraseña no cumple los requisitos.';
       case 'over_email_send_rate_limit':
         return 'Se enviaron muchos correos. Espera un momento e inténtalo de nuevo.';
       case 'user_already_exists':
@@ -126,5 +133,19 @@ export class Signup {
       default:
         return 'No se pudo crear la cuenta. Revisa los datos; puede que el usuario o el correo ya existan.';
     }
+  }
+
+  get checks(): Array<{ok: boolean; label: string}>{
+    const p = this.password;
+    return[
+      {ok: p.length >= 8, label: 'Mínimo 8 letras'},
+      {ok: /[a-z]/.test(p), label: 'Una letra minúscula'},
+      {ok: /[A-Z]/.test(p), label: 'Una letra mayúscula'},
+      {ok: /\d/.test(p), label: 'Un número'},
+      {ok: SYMBOLS.test(p), label:'Un símbolo'},
+    ];
+  }
+  get passwordValid():boolean{
+    return this.checks.every(c => c.ok);
   }
 }

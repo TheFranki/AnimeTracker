@@ -4,12 +4,14 @@ import { cardContent, status } from '../anime';
 import { FORMAT_LABEL } from '../anime-labels';
 
 @Component({
+  standalone: true,
   imports: [RouterLink],
   selector: 'app-anime-card',
   styleUrl: './anime-card.css',
   templateUrl: './anime-card.html',
 })
 export class AnimeCard {
+  
   card = input.required<cardContent>();
   interactive = input(true);
   favorito = output<void>();

@@ -30,7 +30,6 @@ export type AnimeDetail = {
     format: string | null;
     status: string | null;
     genres: string[];
-    score: number | null;
     episodes: number | null;
     duration: number | null;
     season: string | null;
@@ -38,7 +37,14 @@ export type AnimeDetail = {
     synopsis: string | null;
 };
 
-type AnimeRow = { id: number; title: string; image_url: string; year: number | null; format: string | null };
+type AnimeRow = {
+    id: number;
+    title: string;
+    image_url: string;
+    year: number | null;
+    format: string | null;
+};
+
 export type Mark = { favorito: boolean; estado: status | null };
 type SearchResult = { items: AnimeRow[]; hasNext: boolean };
 type MarkRow = Mark & { anime_id: number; anime: AnimeRow | null };
@@ -173,7 +179,8 @@ export class animeService {
         }
         if (error || !data || !data.id) return null;
         this.addKnown([{
-            id: data.id, title: data.title, image_url: data.image_url, year: data.year, format: data.format,
+            id: data.id, title: data.title, image_url: data.image_url,
+            year: data.year, format: data.format,
         }]);
         return data;
     }
@@ -193,31 +200,40 @@ export class animeService {
     }
 
     private async loadMarks(uid: string | null): Promise<void> {
-        if (!uid) {
-            this.marks.set(new Map());
-            return;
-        }
-
-        const { data, error } = await this.auth.supabase
-            .from('user_anime')
-            .select('anime_id,favorito,estado,anime(id,title,image_url,year,format)')
-            .eq('user_id', uid);
-
-        if (this.auth.userId() !== uid) return;
-        if (error || !data) {
-            console.error('user_anime select:', error);
-            return;
-        }
-
-        const marks = new Map<number, Mark>();
-        const rows: AnimeRow[] = [];
-        for (const r of data as unknown as MarkRow[]) {
-            marks.set(r.anime_id, { favorito: r.favorito, estado: r.estado });
-            if (r.anime) rows.push(r.anime);
-        }
-        this.marks.set(marks);
-        this.addKnown(rows);
+    if (!uid) {
+        this.marks.set(new Map());
+        return;
     }
+
+    const { data, error } = await this.auth.supabase
+        .from('user_anime')
+        .select('anime_id,favorito,estado,anime(id,title,image_url,year,format)')
+        .eq('user_id', uid);
+
+    if (this.auth.userId() !== uid) return;
+
+    if (error || !data) {
+        console.error('user_anime select:', error);
+        return;
+    }
+
+    const marks = new Map<number, Mark>();
+    const rows: AnimeRow[] = [];
+
+    for (const r of data as unknown as MarkRow[]) {
+        marks.set(r.anime_id, {
+            favorito: r.favorito,
+            estado: r.estado
+        });
+
+        if (r.anime) {
+            rows.push(r.anime);
+        }
+    }
+
+    this.marks.set(marks);
+    this.addKnown(rows);
+}
 
     async toggleFavorito(id: number): Promise<void> {
         const m = this.markOf(id);

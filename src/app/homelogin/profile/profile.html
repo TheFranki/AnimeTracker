@@ -1,6 +1,9 @@
 <div class="container-fluid py-4">
     <header class="app-header">
         <h2 class="header-left">{{ titulo }}</h2>
+        <div class="header-center">
+            <app-user-search />
+        </div>
         <div class="header-right">
             <button class="btn btn-primary header-btn" type="button" (click)="loguout()">Cerrar Sesión</button>
             <button class="btn btn-primary header-btn" [routerLink]="['/homelogin']">Regresar</button>
@@ -8,71 +11,16 @@
     </header>
     <hr>
 
-    <section class="media-section">
-        <div class="banner-container">
-            @if (bannerUrl()) {
-            <img [src]="bannerUrl()" alt="" class="banner-bg" aria-hidden="true">
-            <img [src]="bannerUrl()" alt="banner" class="media-banner">
-            }
-            <button class="btn btn-primary banner-edit-btn" type="button" (click)="avatarEdit()">
-                Editar Perfil
-            </button>
-        </div>
+    <app-profile-card [banner]="bannerUrl()" [avatar]="avatarUrl()" [name]="userName()" [bio]="bio()"
+        [subtitle]="isPublic() ? '' : 'Perfil privado: solo tú puedes verlo'">
+        <button class="btn btn-primary banner-edit-btn" type="button" (click)="avatarEdit()">
+            Editar Perfil
+        </button>
+    </app-profile-card>
 
-        @if (avatarUrl()) {
-        <img [src]="avatarUrl()" alt="foto de perfil" class="media-img">
-        } @else {
-        <div class="media-img avatar-default" role="img" aria-label="foto de perfil por defecto"></div>
-        }
-    </section>
-
-    <div class="profile-info">
-        <h3 class="username">{{ userName() }}</h3>
-        @if (bio()) {
-        <p class="bio">{{ bio() }}</p>
-        }
-    </div>
-
-    <div class="stats">
-        <div class="stat"><strong>{{ count('Favoritos') }}</strong><span>Favoritos</span></div>
-        <div class="stat"><strong>{{ count('Pendientes') }}</strong><span>Pendientes</span></div>
-        <div class="stat"><strong>{{ count('Finalizados') }}</strong><span>Finalizados</span></div>
-        <div class="stat"><strong>{{ count('Próximamente') }}</strong><span>Próximamente</span></div>
-    </div>
-
-    <div class="tabs-bar">
-        <div class="tabs" role="tablist">
-            @for (t of tabs; track t) {
-            <button type="button" role="tab" class="tab" [class.active]="tab() === t" [attr.aria-selected]="tab() === t"
-                (click)="tab.set(t)">
-                {{ t }}
-            </button>
-            }
-        </div>
-        <input #q type="search" class="form-control collection-search" placeholder="Buscar en mi colección..."
-            (input)="query.set(q.value)">
-    </div>
-
-    <div class="collection-head">
-        <h2>Historias que se quedan</h2>
-
-    </div>
-
-    @if (visible().length) {
-    <div class="collection-grid">
-        @for (card of visible(); track card.id) {
-        <app-anime-card [card]="card" (favorito)="toggleFavorito(card.id)" (status)="addStatus(card.id, $event)" />
-        }
-    </div>
-    } @else {
-    <p class="empty">
-        @if (tab() === 'Todos') {
-        Aún no has agregado animes. Márcalos desde el inicio.
-        } @else {
-        No hay animes en esta lista.
-        }
-    </p>
-    }
+    <app-collection [cards]="mine()" [interactive]="true"
+        emptyText="Aún no has agregado animes. Márcalos desde el inicio." (toggle)="toggleFavorito($event)"
+        (changeStatus)="addStatus($event.id, $event.estado)" />
 </div>
 
 
@@ -135,6 +83,22 @@
             <label class="form-check-label" for="adult">Mostrar contenido +18</label>
         </div>
         }
+
+        <div class="mb-3">
+            <h6>Privacidad</h6>
+            <div class="form-check form-switch">
+                <input #publicInput class="form-check-input" type="checkbox" role="switch" id="public"
+                    [checked]="sketchPublic()" (change)="sketchPublic.set(publicInput.checked)">
+                <label class="form-check-label" for="public">
+                    {{ sketchPublic() ? 'Perfil público' : 'Perfil privado' }}
+                </label>
+            </div>
+            <div class="form-text">
+                {{ sketchPublic()
+                ? 'Otros usuarios pueden encontrarte y ver tu colección.'
+                : 'Nadie podrá encontrarte ni ver tu colección.' }}
+            </div>
+        </div>
 
         @if (error()) {
         <div class="text-danger mb-3">{{ error() }}</div>

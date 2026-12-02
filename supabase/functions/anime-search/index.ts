@@ -6,7 +6,7 @@ const PER_PAGE = 24;
 
 const FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL']);
 const STATUSES = new Set(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED']);
-const SORTS = new Set(['POPULARITY_DESC', 'SCORE_DESC', 'TITLE_ROMAJI', 'TITLE_ROMAJI_DESC']);
+const SORTS = new Set(['POPULARITY_DESC', 'TITLE_ROMAJI', 'TITLE_ROMAJI_DESC']);
 const GENRES = new Set([
   'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo',
   'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life',
@@ -32,7 +32,6 @@ query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult:
       format
       status
       genres
-      averageScore
       popularity
       startDate { year }
       title { romaji english }
@@ -41,12 +40,12 @@ query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult:
   }
 }`;
 
-const COLS = 'id,title,image_url,is_adult,year,format,status,genres,score,popularity';
+const COLS = 'id,title,image_url,is_adult,year,format,status,genres,popularity';
 
 type Row = {
   id: number; title: string; image_url: string; is_adult: boolean; year: number | null;
   format: string | null; status: string | null; genres: string[];
-  score: number | null; popularity: number | null;
+  popularity: number | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -155,7 +154,6 @@ Deno.serve(async (req) => {
         format: m.format ?? null,
         status: m.status ?? null,
         genres: m.genres ?? [],
-        score: m.averageScore ?? null,
         popularity: m.popularity ?? null,
       }))
       .filter((r: Row) => r.image_url);

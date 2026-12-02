@@ -1,0 +1,8 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  --profile-background: #212529;
+
+  background-color: var(--profile-background);
+  color: #f8f9fa;
+}

@@ -1,0 +1,28 @@
+<div class="anime-search">
+    <input type="search" placeholder="Buscar usuarios" autocomplete="off" aria-label="Buscar usuarios"
+        [value]="query()" (input)="onInput($any($event.target).value)" (focus)="open.set(true)"
+        (keydown.escape)="open.set(false)">
+</div>
+
+@if (open() && query().trim().length >= 2) {
+<ul class="results">
+    @if (searching()) {
+    <li class="state">Buscando...</li>
+    } @else if (!results().length) {
+    <li class="state">No se encontraron usuarios.</li>
+    } @else {
+    @for (u of results(); track u.username) {
+    <li>
+        <a [routerLink]="['/u', u.username]" (click)="pick()">
+            @if (u.avatar_url) {
+            <img class="avatar" [src]="u.avatar_url" alt="">
+            } @else {
+            <span class="avatar">{{ initial(u.username) }}</span>
+            }
+            <span>{{ u.username }}</span>
+        </a>
+    </li>
+    }
+    }
+</ul>
+}

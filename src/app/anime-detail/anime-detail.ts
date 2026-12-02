@@ -21,9 +21,28 @@ export class AnimeDetailPage {
 
   detail = signal<AnimeDetail | null>(null);
   loading = signal(true);
+  expanded = signal(false);
 
   loggedIn = computed(() => !!this.auth.session());
   homeLink = computed(() => (this.loggedIn() ? '/homelogin' : '/home'));
+
+  statusLabel = computed(() => {
+    const s = this.detail()?.status;
+    return s ? (STATUS_LABEL[s] ?? s) : '';
+  });
+
+  /** "2017 · TV · 25 episodios" */
+  subtitle = computed(() => {
+    const d = this.detail();
+    if (!d) return '';
+    return [
+      d.year,
+      d.format ? (FORMAT_LABEL[d.format] ?? d.format) : null,
+      d.episodes ? `${d.episodes} episodios` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  });
 
   facts = computed<Array<[string, string]>>(() => {
     const d = this.detail();
@@ -34,13 +53,14 @@ export class AnimeDetailPage {
     if (d.year) rows.push(['Año', String(d.year)]);
     if (d.season) rows.push(['Temporada', SEASON_LABEL[d.season] ?? d.season]);
     if (d.episodes) rows.push(['Episodios', String(d.episodes)]);
-    if (d.duration) rows.push(['Duración', `${d.duration} min`]);
-    if (d.score) rows.push(['Puntuación', `${(d.score / 10).toFixed(1)} / 10`]);
+    if (d.duration) rows.push(['Duración', `${d.duration} min por episodio`]);
     if (d.studios.length) rows.push(['Estudio', d.studios.join(', ')]);
     return rows;
   });
 
   genres = computed(() => (this.detail()?.genres ?? []).map(g => GENRE_LABEL[g] ?? g));
+
+  longSynopsis = computed(() => (this.detail()?.synopsis?.length ?? 0) > 450);
 
   constructor() {
     this.route.paramMap.subscribe(p => void this.load(Number(p.get('id'))));
@@ -49,7 +69,8 @@ export class AnimeDetailPage {
   private async load(id: number): Promise<void> {
     this.loading.set(true);
     this.detail.set(null);
-    await this.auth.ready;
+    this.expanded.set(false);
+    await this.auth.ready; 
     const d = Number.isInteger(id) && id > 0 ? await this.anime.detail(id) : null;
     this.detail.set(d);
     this.loading.set(false);

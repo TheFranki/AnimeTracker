@@ -1,0 +1,43 @@
+<div class="stats">
+    <div class="stat total"><strong>{{ total() }}</strong><span>Total</span></div>
+    <div class="stat"><strong>{{ count('Favoritos') }}</strong><span>Favoritos</span></div>
+    <div class="stat"><strong>{{ count('Pendientes') }}</strong><span>Pendientes</span></div>
+    <div class="stat"><strong>{{ count('Finalizados') }}</strong><span>Finalizados</span></div>
+    <div class="stat"><strong>{{ count('Próximamente') }}</strong><span>Próximamente</span></div>
+</div>
+
+<div class="tabs-bar">
+    <div class="tabs" role="tablist">
+        @for (t of tabs; track t) {
+        <button type="button" role="tab" class="tab" [class.active]="tab() === t" [attr.aria-selected]="tab() === t"
+            (click)="tab.set(t)">
+            {{ t }}
+        </button>
+        }
+    </div>
+    <input #q type="search" class="form-control collection-search" placeholder="Buscar en la colección..."
+        (input)="query.set(q.value)">
+</div>
+
+<div class="collection-head">
+    <h2>{{ heading() }}</h2>
+</div>
+
+@if (visible().length) {
+<div class="collection-grid">
+    @for (card of visible(); track card.id) {
+    <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggle.emit(card.id)"
+        (status)="changeStatus.emit({ id: card.id, estado: $event })" />
+    }
+</div>
+} @else {
+<p class="empty">
+    @if (query().trim()) {
+    Ningún anime coincide con la búsqueda.
+    } @else if (tab() === 'Todos') {
+    {{ emptyText() }}
+    } @else {
+    No hay animes en esta lista.
+    }
+</p>
+}

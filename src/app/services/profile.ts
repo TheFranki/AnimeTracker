@@ -1,6 +1,5 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
-import { Profile } from '../homelogin/profile/profile';
 
 const BUCKET = 'profile-media';
 const EXT: Record<string, string> = {
@@ -18,8 +17,8 @@ export type ProfileUpdate = {
   avatarFile: File | null;
   removeAvatar: boolean;
   showAdult: boolean;
+  isPublic: boolean;
 };
-
 
 const isAdultAge = (birth?: string | null): boolean => {
   if (!birth) return false;
@@ -38,6 +37,7 @@ export class ProfileService {
   readonly avatar = signal<string | null>(null);
   readonly showAdult = signal(false);
   readonly adultAllowed = signal(false);
+  readonly isPublic = signal(true);
 
   constructor() {
     effect(() => {
@@ -54,12 +54,13 @@ export class ProfileService {
       this.avatar.set(null);
       this.showAdult.set(false);
       this.adultAllowed.set(false);
+      this.isPublic.set(true);
       return;
     }
 
     const { data, error } = await this.auth.supabase
       .from('profiles')
-      .select('username,bio,avatar_url,banner_url,birth_date,show_adult')
+      .select('username,bio,avatar_url,banner_url,birth_date,show_adult,is_public')
       .eq('id', uid)
       .maybeSingle();
 
@@ -71,6 +72,7 @@ export class ProfileService {
     this.bio.set(data.bio ?? '');
     this.banner.set(data.banner_url);
     this.avatar.set(data.avatar_url);
+    this.isPublic.set(data.is_public ?? true);
     this.adultAllowed.set(isAdultAge(data.birth_date));
     this.showAdult.set(!!data.show_adult && isAdultAge(data.birth_date));
   }
@@ -123,6 +125,7 @@ export class ProfileService {
           avatar_url: avatar,
           banner_url: banner,
           show_adult: showAdult,
+          is_public: u.isPublic,
         })
         .eq('id', uid)
         .select('id');
@@ -143,6 +146,7 @@ export class ProfileService {
       this.banner.set(banner);
       this.avatar.set(avatar);
       this.showAdult.set(showAdult);
+      this.isPublic.set(u.isPublic);
 
       const old = obsolete.map(url => this.pathOf(url)).filter((p): p is string => !!p);
       if (old.length) await storage.remove(old);

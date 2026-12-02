@@ -10,27 +10,77 @@
     <hr>
 </div>
 
-<div class="container-fluid pb-4">
+<div class="container-fluid pb-5">
     @if (loading()) {
     <p class="text-secondary">Cargando...</p>
     } @else if (!detail()) {
     <p class="text-center text-secondary py-5">No se encontró este anime.</p>
     } @else {
     @if (detail(); as d) {
-    <div class="detail">
-        <img class="detail-cover" [src]="d.image_url" [alt]="d.title">
 
-        <div>
-            <h1 class="detail-title">{{ d.title }}</h1>
+    <section class="hero">
+        <img class="hero-bg" [src]="d.image_url" alt="" aria-hidden="true">
 
-            @if (genres().length) {
-            <div class="chips">
-                @for (g of genres(); track g) {
-                <span class="chip">{{ g }}</span>
+        <div class="hero-content">
+            <img class="hero-cover" [src]="d.image_url" [alt]="d.title">
+
+            <div class="hero-info">
+                <div class="hero-top">
+                    @if (statusLabel()) {
+                    <span class="status-badge" [class.live]="d.status === 'RELEASING'">{{ statusLabel() }}</span>
+                    }
+                    @if (subtitle()) {
+                    <span class="subtitle">{{ subtitle() }}</span>
+                    }
+                </div>
+
+                <h1 class="detail-title">{{ d.title }}</h1>
+
+                @if (genres().length) {
+                <div class="chips">
+                    @for (g of genres(); track g) {
+                    <span class="chip">{{ g }}</span>
+                    }
+                </div>
+                }
+
+                @if (loggedIn()) {
+                <div class="actions">
+                    <button type="button" class="btn btn-light" (click)="anime.toggleFavorito(d.id)">
+                        {{ anime.markOf(d.id).favorito ? '♥ En favoritos' : '♡ Añadir a favoritos' }}
+                    </button>
+                    <select class="form-select" aria-label="Estado en tu lista"
+                        (change)="setEstado(d.id, $any($event.target).value)">
+                        <option value="" [selected]="!anime.markOf(d.id).estado">Sin estado</option>
+                        @for (e of estados; track e) {
+                        <option [value]="e" [selected]="anime.markOf(d.id).estado === e">{{ e }}</option>
+                        }
+                    </select>
+                </div>
+                } @else {
+                <p class="login-hint">
+                    <a routerLink="/login">Inicia sesión</a> para guardar este anime en tu lista.
+                </p>
                 }
             </div>
-            }
+        </div>
+    </section>
 
+    <div class="body">
+        <section class="panel">
+            <h2>Sinopsis</h2>
+            <p class="synopsis" [class.clamped]="longSynopsis() && !expanded()">
+                {{ d.synopsis || 'Sin sinopsis disponible.' }}
+            </p>
+            @if (longSynopsis()) {
+            <button type="button" class="btn btn-link p-0" (click)="expanded.set(!expanded())">
+                {{ expanded() ? 'Ver menos' : 'Ver más' }}
+            </button>
+            }
+        </section>
+
+        <aside class="panel">
+            <h2>Detalles</h2>
             <dl class="facts">
                 @for (f of facts(); track f[0]) {
                 <div>
@@ -39,29 +89,7 @@
                 </div>
                 }
             </dl>
-
-            @if (loggedIn()) {
-            <div class="actions">
-                <button type="button" class="btn btn-outline-light" (click)="anime.toggleFavorito(d.id)">
-                    {{ anime.markOf(d.id).favorito ? '♥ En favoritos' : '♡ Añadir a favoritos' }}
-                </button>
-                <select class="form-select" aria-label="Estado en tu lista"
-                    (change)="setEstado(d.id, $any($event.target).value)">
-                    <option value="" [selected]="!anime.markOf(d.id).estado">Sin estado</option>
-                    @for (e of estados; track e) {
-                    <option [value]="e" [selected]="anime.markOf(d.id).estado === e">{{ e }}</option>
-                    }
-                </select>
-            </div>
-            } @else {
-            <p class="text-secondary">
-                <a routerLink="/login">Inicia sesión</a> para guardar este anime en tu lista.
-            </p>
-            }
-
-            <h2 class="h5">Sinopsis</h2>
-            <p class="synopsis">{{ d.synopsis || 'Sin sinopsis disponible.' }}</p>
-        </div>
+        </aside>
     </div>
     }
     }

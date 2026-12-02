@@ -82,10 +82,18 @@ h3 {
   color: #adb5bd;
 }
 
-.options {
-  position: relative;
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: auto;
 }
+
+.options {
+  position: relative;
+}
+
 .options-btn {
   padding: 4px 12px;
   border: 1px solid #495057;
@@ -130,3 +138,13 @@ h3 {
   border-top: 1px solid #343a40;
 }
 .menu-divider button { color: #ff8a70; }
+
+.heart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.heart.static {
+  pointer-events: none;
+}
