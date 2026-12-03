@@ -120,20 +120,27 @@ h3 {
 
 .options-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
-  z-index: 10;
-  min-width: 190px;
+  z-index: 100;
+  min-width: 160px;
   margin: 0;
   padding: 6px;
   list-style: none;
-  border: 1px solid #343a40;
+  border: 1px solid #495057;
   border-radius: 10px;
   background: #2b3035;
   box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
 }
 
+.options-menu li {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .options-menu button {
+  display: block;
   width: 100%;
   padding: 8px 10px;
   border: 0;

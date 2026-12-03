@@ -1,7 +1,9 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
 
-export type status = 'Pendientes' | 'Finalizados' | 'Próximamente';
+export type status = 'Viendo' | 'Pendientes' | 'Pausa' | 'Finalizados' | 'Próximamente';
+
+export const ESTADOS: status[] = ['Viendo', 'Pendientes', 'Pausa', 'Finalizados', 'Próximamente'];
 
 export type Filters = {
     search: string;

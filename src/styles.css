@@ -72,23 +72,9 @@ html {
   min-width: 0;
 }
 
-@media (max-width: 576px) {
-  .app-header {
-    height: auto;
-    min-height: 72px;
-    grid-template-columns: 1fr auto;
-    row-gap: 12px;
-  }
-  .header-left {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .header-right {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .header-center {
-    grid-column: 1 / -1;
-    grid-row: 2;
+@media (max-width: 600px) {
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
   }
 }

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AnimeDetail, animeService, status } from '../services/anime';
+import { AnimeDetail, ESTADOS, animeService, status } from '../services/anime';
 import { AuthService } from '../services/auth';
 import { FORMAT_LABEL, GENRE_LABEL, SEASON_LABEL, STATUS_LABEL } from '../services/anime-labels';
 
@@ -16,7 +16,7 @@ export class AnimeDetailPage {
   private auth = inject(AuthService);
   private title = inject(Title);
   readonly anime = inject(animeService);
-  readonly estados: status[] = ['Pendientes', 'Finalizados', 'Próximamente'];
+  readonly estados: status[] = ESTADOS;
 
   detail = signal<AnimeDetail | null>(null);
   loading = signal(true);

@@ -6,6 +6,7 @@ export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.ready;
+  if (auth.recovery()) return router.createUrlTree(['/reset-password']);
   return auth.session() ? true : router.createUrlTree(['/login']);
 };
 
@@ -13,5 +14,6 @@ export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.ready;
+  if (auth.recovery()) return router.createUrlTree(['/reset-password']);
   return auth.session() ? router.createUrlTree(['/homelogin']) : true;
 };

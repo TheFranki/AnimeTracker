@@ -1,9 +1,21 @@
 <div class="stats">
-    <div class="stat total"><strong>{{ total() }}</strong><span>Total</span></div>
-    <div class="stat"><strong>{{ count('Favoritos') }}</strong><span>Favoritos</span></div>
-    <div class="stat"><strong>{{ count('Pendientes') }}</strong><span>Pendientes</span></div>
-    <div class="stat"><strong>{{ count('Finalizados') }}</strong><span>Finalizados</span></div>
-    <div class="stat"><strong>{{ count('Próximamente') }}</strong><span>Próximamente</span></div>
+    <div class="stat total">
+        <strong>{{ total() }}</strong>
+        <span>Total</span>
+    </div>
+
+    @for (t of statTabs; track t) {
+    <div class="stat">
+        <strong>{{ count(t) }}</strong>
+        <span>{{ t }}</span>
+    </div>
+    }
+
+    <div class="stat">
+        <strong>{{ count('Favoritos') }}</strong>
+        <span>Favoritos</span>
+    </div>
+
     @if (compare()) {
     <div class="stat match">
         <strong>{{ matchPct() === null ? '—' : matchPct() + '%' }}</strong>
@@ -11,6 +23,7 @@
     </div>
     }
 </div>
+
 
 <div class="tabs-bar">
     <div class="tabs" role="tablist">
@@ -92,20 +105,11 @@
     </div>
 </div>
 
+
 <div class="collection-head">
     <h2>{{ heading() }}</h2>
-
-    @if (compare()) {
-    <div class="seg" role="tablist" aria-label="Comparar con mi lista">
-        @for (s of scopes; track s[0]) {
-        <button type="button" role="tab" [class.on]="scope() === s[0]" [attr.aria-selected]="scope() === s[0]"
-            (click)="scope.set(s[0])">
-            {{ s[1] }} <span class="n">{{ scopeCount(s[0]) }}</span>
-        </button>
-        }
-    </div>
-    }
 </div>
+
 
 @if (compare() && scope() === 'discover') {
 <p class="hint">Animes de su lista que todavía no tienes. Al agregarlos pasan a "En común".</p>

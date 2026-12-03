@@ -23,22 +23,26 @@
   }
 
   @if (interactive()) {
+
   <div class="card-foot">
     <div class="options">
       <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
-        Estado ▾
+        {{ card().estado || 'Estado' }} ▾
       </button>
+
       @if (menuOpen()) {
       <ul class="options-menu">
         @for (e of estado; track e) {
-        <li><button type="button" (click)="change(e)">Añadir a {{ e }}</button></li>
-        }
-        @if (card().estado) {
-        <li class="menu-divider"><button type="button" (click)="change(null)">Quitar estado</button></li>
+        <li>
+          <button type="button" (click)="change(e)">
+            {{ card().estado === e ? '✓ ' : '' }}{{ e }}
+          </button>
+        </li>
         }
       </ul>
       }
     </div>
   </div>
+
   }
 </article>

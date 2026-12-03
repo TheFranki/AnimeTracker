@@ -162,17 +162,41 @@
   font-weight: 600;
 }
 
-@media (max-width: 800px) {
-  .hero-content {
-    grid-template-columns: 1fr;
-    padding: 24px;
+@media (max-width: 600px) {
+  .cover {
+    border-radius: 10px;
   }
 
-  .hero-cover {
-    max-width: 200px;
+  .heart {
+    top: 6px;
+    right: 6px;
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
   }
 
-  .body {
-    grid-template-columns: 1fr;
+  .cover-badge {
+    left: 6px;
+    bottom: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  h3 {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .options-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .options-menu {
+    min-width: 150px;
   }
 }

@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth';
 import { passwordChecks } from '../services/password-rules';
+
 
 @Component({
   selector: 'app-reset-password',
@@ -10,6 +11,8 @@ import { passwordChecks } from '../services/password-rules';
   templateUrl: './reset-password.html',
 })
 export class ResetPassword {
+  private router = inject(Router);
+
   private auth = inject(AuthService);
 
   checking = signal(true);
@@ -74,5 +77,9 @@ export class ResetPassword {
       default:
         return 'No se pudo cambiar la contraseña. Pide un enlace nuevo e inténtalo de nuevo.';
     }
+  }
+  async cancel(): Promise<void> {
+    await this.auth.signOut();
+    await this.router.navigate(['/login']);
   }
 }

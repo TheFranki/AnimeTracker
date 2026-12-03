@@ -1,9 +1,9 @@
-import {Component, ElementRef, HostListener, WritableSignal, computed, inject, input, output, signal,} from '@angular/core';
+import { Component, ElementRef, HostListener, WritableSignal, computed, inject, input, output, signal, } from '@angular/core';
 import { cardContent, status } from '../../services/anime';
 import { AnimeCard } from '../../services/anime-card/anime-card';
 import { GENRE_LABEL } from '../../services/anime-labels';
 
-type Tab = 'Todos' | 'Pendientes' | 'Finalizados' | 'Favoritos' | 'Próximamente';
+type Tab = 'Todos' | 'Favoritos' | status;
 type Sort = 'az' | 'za' | 'new' | 'old';
 type Scope = 'all' | 'common' | 'discover';
 
@@ -24,7 +24,8 @@ export class Collection {
   toggle = output<number>();
   changeStatus = output<{ id: number; estado: status | null }>();
 
-  readonly tabs: Tab[] = ['Todos', 'Pendientes', 'Finalizados', 'Favoritos', 'Próximamente'];
+  readonly tabs: Tab[] = ['Todos', 'Viendo', 'Pendientes', 'Pausa', 'Finalizados', 'Favoritos', 'Próximamente'];
+  readonly statTabs: Tab[] = ['Viendo', 'Pendientes', 'Pausa', 'Finalizados', 'Próximamente', 'Favoritos'];
   readonly scopes: Array<[Scope, string]> = [
     ['all', 'Toda su colección'], ['common', 'En común'], ['discover', 'Para descubrir'],
   ];

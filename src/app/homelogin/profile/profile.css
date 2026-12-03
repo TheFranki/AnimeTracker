@@ -76,3 +76,11 @@
   height: 100%;
   object-fit: cover;
 }
+
+.header-btn.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}

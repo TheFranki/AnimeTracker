@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { cardContent, status } from '../anime';
+import { ESTADOS, cardContent, status } from '../anime';
 import { FORMAT_LABEL } from '../anime-labels';
 
 @Component({
@@ -15,7 +15,7 @@ export class AnimeCard {
   favorito = output<void>();
   status = output<status | null>();
 
-  readonly estado: status[] = ['Pendientes', 'Finalizados', 'Próximamente'];
+  readonly estado: status[] = ESTADOS;
   menuOpen = signal(false);
 
   meta = computed(() => {
