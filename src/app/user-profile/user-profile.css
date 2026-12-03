@@ -6,3 +6,91 @@
   background-color: var(--profile-background);
   color: #f8f9fa;
 }
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 640px;
+  margin: 0 auto 24px;
+  padding: 16px 0;
+  border: 1px solid #343a40;
+  border-radius: 12px;
+  background: #1a1d20;
+  text-align: center;
+}
+
+.cmp-stat + .cmp-stat {
+  border-left: 1px solid #343a40;
+}
+
+.cmp-stat strong {
+  display: block;
+  font-size: 24px;
+}
+
+.cmp-stat.accent strong {
+  color: #ff8a70;
+}
+
+.cmp-stat span {
+  font-size: 13px;
+  color: #adb5bd;
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-block: 1px solid #343a40;
+}
+
+.mode {
+  padding: 14px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #adb5bd;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mode:hover {
+  color: #f8f9fa;
+}
+
+.mode.active {
+  color: #ff8a70;
+  border-bottom-color: #ff8a70;
+}
+
+.count {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: #2b3035;
+  font-size: 12px;
+}
+
+.mode-hint {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #adb5bd;
+}
+
+.empty {
+  padding: 40px 0;
+  text-align: center;
+  color: #adb5bd;
+}
+
+@media (max-width: 600px) {
+  .compare {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 12px;
+  }
+
+  .cmp-stat:nth-child(3) {
+    border-left: 0;
+  }
+}

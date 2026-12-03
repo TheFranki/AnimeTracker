@@ -18,4 +18,5 @@ describe('UserSearch', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+  
 });

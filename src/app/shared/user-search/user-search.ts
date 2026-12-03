@@ -8,6 +8,7 @@ import { UserHit, UsersService } from '../../services/users';
   templateUrl: './user-search.html',
   styleUrl: './user-search.css',
 })
+
 export class UserSearch {
   private users = inject(UsersService);
   private host = inject(ElementRef<HTMLElement>);

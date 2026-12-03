@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { animeService, status } from '../../services/anime';
 import { AuthService } from '../../services/auth';
@@ -24,12 +24,10 @@ export class Profile {
   private profile = inject(ProfileService);
   private auth = inject(AuthService);
   private router = inject(Router);
-
   readonly maxName = maxName;
   readonly maxBio = maxBio;
 
   titulo = 'Mi Perfil';
-
   mine = this.anime.mine;
 
   userName = this.profile.name;
@@ -37,10 +35,8 @@ export class Profile {
   bannerUrl = this.profile.banner;
   avatarUrl = this.profile.avatar;
   adultAllowed = this.profile.adultAllowed;
-
   edit = signal(false);
   saving = signal(false);
-
   sketchName = signal('');
   sketchBio = signal('');
   sketchBanner = signal<string | null>(null);
@@ -48,6 +44,14 @@ export class Profile {
   sketchAdult = signal(false);
   sketchPublic = signal(true);
   isPublic = this.profile.isPublic;
+
+  since = computed(() => {
+  const iso = this.profile.createdAt();
+  if (!iso) return '';
+  const date = new Date(iso).toLocaleDateString('es', { month: 'long', year: 'numeric' });
+  return `Miembro desde ${date}`;
+});
+
   error = signal('');
 
   private bannerFile: File | null = null;
@@ -81,7 +85,7 @@ export class Profile {
   async save(): Promise<void> {
     const name = this.sketchName().trim();
     if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
-      this.error.set('El nombre debe tener de 3 a 20 caracteres: letras, números o guion bajo.');
+      this.error.set('El nombre debe tener de 3 a 20 caracteres.');
       return;
     }
 
@@ -98,7 +102,6 @@ export class Profile {
       isPublic: this.sketchPublic(),
     });
     this.saving.set(false);
-
     if (err) {
       this.error.set(err);
       return;
@@ -122,7 +125,6 @@ export class Profile {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
-
     if (!permitted.includes(file.type)) {
       this.error.set('Solo se permiten PNG, JPG, WEBP o GIF.');
       return;
@@ -131,7 +133,6 @@ export class Profile {
       this.error.set('El límite de tamaño es de 5MB.');
       return;
     }
-
     this.error.set('');
     const dataUrl = await this.readFile(file);
     if (tipe === 'banner') {

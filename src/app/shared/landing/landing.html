@@ -1,0 +1,42 @@
+<div class="container-fluid py-4">
+    <header class="app-header">
+        <h2 class="header-left">{{ titulo }}</h2>
+        <div class="header-right">
+            <ng-content select="[headerRight]" />
+        </div>
+    </header>
+    <hr>
+
+    <app-hero>
+        <ng-content select="[heroActions]" />
+    </app-hero>
+</div>
+
+<div class="container-fluid pb-4">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Animes</h2>
+            <p class="section-sub">En emisión actualmente</p>
+        </div>
+        <a class="btn btn-primary" routerLink="/search-anime">Catálogo de animes</a>
+    </div>
+
+    @if (error()) {
+    <p class="text-danger text-center" role="alert">{{ error() }}</p>
+    }
+
+    <div class="collection-grid">
+        @for (card of featured(); track card.id) {
+        <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggleFavorito(card.id)"
+            (status)="addStatus(card.id, $event)" />
+        }
+    </div>
+
+    @if (loading()) {
+    <p class="status">Cargando...</p>
+    } @else if (!error() && featured().length === 0) {
+    <p class="status">No hay animes para mostrar.</p>
+    }
+</div>
+
+<app-site-footer />

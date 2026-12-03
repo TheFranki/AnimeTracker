@@ -13,16 +13,17 @@
       [attr.aria-label]="card().favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'">
       {{ card().favorito ? '♥' : '♡' }}
     </button>
-    } @else if (card().favorito) {
-    <span class="heart on static" role="img" aria-label="Favorito">♥</span>
     }
   </div>
 
   <h3 [attr.title]="card().title">{{ card().title }}</h3>
   <p class="meta">{{ meta() }}</p>
+  @if (note()) {
+  <p class="note">{{ note() }}</p>
+  }
 
+  @if (interactive()) {
   <div class="card-foot">
-    @if (interactive()) {
     <div class="options">
       <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
         Estado ▾
@@ -38,4 +39,6 @@
       </ul>
       }
     </div>
-    }
+  </div>
+  }
+</article>

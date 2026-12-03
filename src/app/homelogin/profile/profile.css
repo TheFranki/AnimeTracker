@@ -23,7 +23,6 @@
   background: rgb(0 0 0 / 75%);
 }
 
-/* EDITOR */
 .editor-backdrop {
   position: fixed;
   inset: 0;
@@ -69,6 +68,7 @@
   border-radius: 50%;
   background: var(--default-avatar);
 }
+
 
 .preview-avatar img {
   display: block;

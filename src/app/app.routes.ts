@@ -8,6 +8,8 @@ import { Profile } from './homelogin/profile/profile';
 import { AnimeDetailPage } from './anime-detail/anime-detail';
 import { authGuard, guestGuard } from './services/auth.guard';
 import { UserProfilePage } from './user-profile/user-profile';
+import { SearchAnime } from './search-anime/search-anime';
+import { ResetPassword } from './reset-password/reset-password';
 
 export const routes: Routes = [
     {
@@ -18,48 +20,61 @@ export const routes: Routes = [
     {
         path: 'home',
         component: Home,
+        title: 'My Anime Tracker',
         canActivate: [guestGuard]
     },
     {
         path: 'login',
-        title: 'My Anime Tracker',
         component: Login,
+        title: 'My Anime Tracker',
         canActivate: [guestGuard]
     },
     {
         path: 'signup',
-        title: 'My Anime Tracker',
         component: Signup,
+        title: 'My Anime Tracker',
         canActivate: [guestGuard]
     },
     {
         path: 'recover',
-        title: 'My Anime Tracker',
-        component: Recover
+        component: Recover,
+        title: 'My Anime Tracker'
+    },
+    {
+        path: 'reset-password',
+        component: ResetPassword,
+        title: 'My Anime Tracker'
     },
     {
         path: 'homelogin',
         component: Homelogin,
+        title: 'My Anime Tracker',
         canActivate: [authGuard]
     },
     {
         path: 'profile',
         component: Profile,
+        title: 'My Anime Tracker',
         canActivate: [authGuard]
     },
     {
         path: 'anime/:id',
-        title: 'My Anime Tracker',
-        component: AnimeDetailPage
+        component: AnimeDetailPage,
+        title: 'My Anime Tracker'
     },
     {
         path: 'u/:username',
-        title: 'My Anime Tracker',
         component: UserProfilePage,
+        title: 'My Anime Tracker',
         canActivate: [authGuard]
+    },
+    {
+        path: 'search-anime',
+        component: SearchAnime,
+        title: 'My Anime Tracker'
     },
     {
         path: '**',
         redirectTo: 'home'
-    },
+    }
 ];

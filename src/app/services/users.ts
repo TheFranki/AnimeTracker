@@ -23,14 +23,16 @@ type ListRow = {
     image_url: string;
     year: number | null;
     format: string | null;
+    airing: string | null;
+    genres: string[] | null;
     favorito: boolean;
     estado: status | null;
 };
 
-@Injectable({
-    providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
+
 export class UsersService {
+
     private auth = inject(AuthService);
     async search(query: string): Promise<UserHit[]> {
         const q = query.trim();
@@ -59,16 +61,11 @@ export class UsersService {
     }
 
     async list(username: string): Promise<cardContent[]> {
-        const { data, error } = await this.auth.supabase.rpc(
-            'get_public_list',
-            { p_username: username }
-        );
-
+        const { data, error } = await this.auth.supabase.rpc('get_public_list', { p_username: username });
         if (error) {
             console.error('get_public_list:', error);
             return [];
         }
-
         return ((data as ListRow[] | null) ?? []).map(r => ({
             id: r.anime_id,
             title: r.title,
@@ -76,7 +73,9 @@ export class UsersService {
             favorito: r.favorito,
             estado: r.estado,
             year: r.year,
-            format: r.format
+            format: r.format,
+            airing: r.airing,
+            genres: r.genres ?? [],
         }));
     }
 }

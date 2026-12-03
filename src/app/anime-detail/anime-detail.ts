@@ -16,13 +16,11 @@ export class AnimeDetailPage {
   private auth = inject(AuthService);
   private title = inject(Title);
   readonly anime = inject(animeService);
-
   readonly estados: status[] = ['Pendientes', 'Finalizados', 'Próximamente'];
 
   detail = signal<AnimeDetail | null>(null);
   loading = signal(true);
   expanded = signal(false);
-
   loggedIn = computed(() => !!this.auth.session());
   homeLink = computed(() => (this.loggedIn() ? '/homelogin' : '/home'));
 
@@ -31,7 +29,6 @@ export class AnimeDetailPage {
     return s ? (STATUS_LABEL[s] ?? s) : '';
   });
 
-  /** "2017 · TV · 25 episodios" */
   subtitle = computed(() => {
     const d = this.detail();
     if (!d) return '';
@@ -59,7 +56,6 @@ export class AnimeDetailPage {
   });
 
   genres = computed(() => (this.detail()?.genres ?? []).map(g => GENRE_LABEL[g] ?? g));
-
   longSynopsis = computed(() => (this.detail()?.synopsis?.length ?? 0) > 450);
 
   constructor() {
@@ -70,7 +66,7 @@ export class AnimeDetailPage {
     this.loading.set(true);
     this.detail.set(null);
     this.expanded.set(false);
-    await this.auth.ready; 
+    await this.auth.ready;
     const d = Number.isInteger(id) && id > 0 ? await this.anime.detail(id) : null;
     this.detail.set(d);
     this.loading.set(false);

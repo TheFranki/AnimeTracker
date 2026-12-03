@@ -18,4 +18,5 @@ describe('ProfileCard', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+  
 });

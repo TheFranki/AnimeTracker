@@ -1,6 +1,6 @@
 <div class="container-fluid py-4">
     <header class="app-header">
-        <h2 class="header-left">{{ titulo }}</h2>
+        <h2 class="header-left">{{titulo}}</h2>
         <div class="header-center">
             <app-user-search />
         </div>
@@ -11,8 +11,8 @@
     </header>
     <hr>
 
-    <app-profile-card [banner]="bannerUrl()" [avatar]="avatarUrl()" [name]="userName()" [bio]="bio()"
-        [subtitle]="isPublic() ? '' : 'Perfil privado: solo tú puedes verlo'">
+    <app-profile-card [banner]="bannerUrl()" [avatar]="avatarUrl()" [name]="userName()" [bio]="bio()" [since]="since()"
+        [notice]="isPublic() ? '' : 'Perfil privado: solo tú puedes verlo'">
         <button class="btn btn-primary banner-edit-btn" type="button" (click)="avatarEdit()">
             Editar Perfil
         </button>
@@ -99,11 +99,9 @@
                 : 'Nadie podrá encontrarte ni ver tu colección.' }}
             </div>
         </div>
-
         @if (error()) {
         <div class="text-danger mb-3">{{ error() }}</div>
         }
-
         <div class="d-flex justify-content-end gap-2">
             <button class="btn btn-secondary" type="button" (click)="cancell()">Cancelar</button>
             <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">

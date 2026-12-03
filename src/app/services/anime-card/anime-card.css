@@ -30,7 +30,10 @@
   object-fit: cover;
   transition: transform 0.25s ease;
 }
-.cover:hover img { transform: scale(1.04); }
+
+.cover:hover img {
+  transform: scale(1.04);
+}
 
 .cover-badge {
   position: absolute;
@@ -58,8 +61,14 @@
   cursor: pointer;
   transition: transform 0.2s ease;
 }
-.heart:hover { transform: scale(1.1); }
-.heart.on { color: #ff8a70; }
+
+.heart:hover {
+  transform: scale(1.1);
+}
+
+.heart.on {
+  color: #ff8a70;
+}
 
 h3 {
   margin: 10px 0 2px;
@@ -103,7 +112,11 @@ h3 {
   font-size: 13px;
   cursor: pointer;
 }
-.options-btn:hover { color: #f8f9fa; border-color: #adb5bd; }
+
+.options-btn:hover {
+  color: #f8f9fa;
+  border-color: #adb5bd;
+}
 
 .options-menu {
   position: absolute;
@@ -119,6 +132,7 @@ h3 {
   background: #2b3035;
   box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
 }
+
 .options-menu button {
   width: 100%;
   padding: 8px 10px;
@@ -130,14 +144,20 @@ h3 {
   font-size: 14px;
   cursor: pointer;
 }
-.options-menu button:hover { background: #343a40; }
+
+.options-menu button:hover {
+  background: #343a40;
+}
 
 .menu-divider {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid #343a40;
 }
-.menu-divider button { color: #ff8a70; }
+
+.menu-divider button {
+  color: #ff8a70;
+}
 
 .heart {
   display: flex;
@@ -145,6 +165,8 @@ h3 {
   justify-content: center;
 }
 
-.heart.static {
-  pointer-events: none;
+.note {
+  margin: -4px 0 8px;
+  font-size: 12px;
+  color: #9ec5fe;
 }

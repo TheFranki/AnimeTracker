@@ -1,13 +1,17 @@
 .stats {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    max-width: 640px;
+    display: flex;
+    max-width: 680px;
     margin: 0 auto 24px;
     padding: 16px 0;
     border: 1px solid #343a40;
     border-radius: 12px;
     background: #1a1d20;
     text-align: center;
+}
+
+.stat {
+    flex: 1;
+    min-width: 0;
 }
 
 .stat+.stat {
@@ -21,6 +25,10 @@
 
 .stat.total strong {
     color: #ff8a70;
+}
+
+.stat.match strong {
+    color: #9ec5fe;
 }
 
 .stat span {
@@ -63,15 +71,198 @@
     border-bottom-color: #ff8a70;
 }
 
-.collection-search {
-    width: 100%;
-    max-width: 260px;
+.tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin-block: 8px;
 }
 
+.collection-search {
+    width: 260px;
+    max-width: 100%;
+}
+
+.filter {
+    position: relative;
+}
+
+.filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 1px solid #495057;
+    border-radius: 8px;
+    background: transparent;
+    color: #dee2e6;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filter-btn:hover {
+    border-color: #adb5bd;
+}
+
+.filter-btn.active {
+    border-color: #ff8a70;
+    color: #ff8a70;
+}
+
+.badge-count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #ff8a70;
+    color: #212529;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.filter-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    max-height: min(70vh, 480px);
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid #343a40;
+    border-radius: 12px;
+    background: #2b3035;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.link {
+    border: 0;
+    background: transparent;
+    color: #ff8a70;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.filter-panel section {
+    padding-top: 10px;
+}
+
+.filter-panel h4 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #adb5bd;
+}
+
+.filter-panel h4 small {
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+}
+
+.opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #f8f9fa;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.opt:hover {
+    background: #343a40;
+}
+
+.box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1px solid #6c757d;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1;
+    color: transparent;
+}
+
+.opt.on .box {
+    border-color: #ff8a70;
+    background: #ff8a70;
+    color: #212529;
+}
+
+.genre-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.collection-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
 .collection-head h2 {
-    margin: 0 0 16px;
+    margin: 0;
     font-size: 22px;
+}
+
+.seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: 1px solid #343a40;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.seg button {
+    padding: 6px 14px;
+    border: 0;
+    background: transparent;
+    color: #adb5bd;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.seg button:hover {
+    color: #f8f9fa;
+}
+
+.seg button.on {
+    background: #ff8a70;
+    color: #212529;
+    font-weight: 600;
+}
+
+.seg .n {
+    margin-left: 4px;
+    opacity: 0.75;
+}
+
+.hint {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #adb5bd;
 }
 
 .empty {
@@ -82,15 +273,21 @@
 
 @media (max-width: 600px) {
     .stats {
+        display: grid;
         grid-template-columns: repeat(3, 1fr);
         row-gap: 12px;
     }
 
-    .stat:nth-child(4) {
+    .stat:nth-child(3n + 1) {
         border-left: 0;
     }
 
+    .tools {
+        width: 100%;
+    }
+
     .collection-search {
-        max-width: 100%;
+        flex: 1;
+        width: auto;
     }
 }

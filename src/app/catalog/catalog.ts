@@ -16,7 +16,6 @@ export class Catalog {
   private state = inject(CatalogFilters);
 
   interactive = input(false);
-
   titulo = 'My Anime Tracker';
 
   readonly formats: Array<[string, string]> = [
@@ -34,7 +33,10 @@ export class Catalog {
   ];
   readonly sorts: Array<[string, string]> = [
     ['', 'Más populares'],
-    ['TITLE_ROMAJI', 'Título A-Z'], ['TITLE_ROMAJI_DESC', 'Título Z-A'],
+    ['START_DATE_DESC', 'Más recientes'],
+    ['START_DATE', 'Más antiguos'],
+    ['TITLE_ROMAJI', 'Título A-Z'],
+    ['TITLE_ROMAJI_DESC', 'Título Z-A'],
   ];
 
   search = this.state.search;

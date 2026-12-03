@@ -12,13 +12,17 @@
     } @else {
     <div class="media-img avatar-default" role="img" aria-label="Foto de perfil por defecto"></div>
     }
+
+    @if (notice()) {
+    <span class="corner left">{{ notice() }}</span>
+    }
+    @if (since()) {
+    <span class="corner right">{{ since() }}</span>
+    }
 </section>
 
 <div class="profile-info">
     <h3 class="username">{{ name() }}</h3>
-    @if (subtitle()) {
-    <p class="subtitle">{{ subtitle() }}</p>
-    }
     @if (bio()) {
     <p class="bio">{{ bio() }}</p>
     }

@@ -4,6 +4,12 @@
     <div class="stat"><strong>{{ count('Pendientes') }}</strong><span>Pendientes</span></div>
     <div class="stat"><strong>{{ count('Finalizados') }}</strong><span>Finalizados</span></div>
     <div class="stat"><strong>{{ count('Próximamente') }}</strong><span>Próximamente</span></div>
+    @if (compare()) {
+    <div class="stat match">
+        <strong>{{ matchPct() === null ? '—' : matchPct() + '%' }}</strong>
+        <span>Coincidencia</span>
+    </div>
+    }
 </div>
 
 <div class="tabs-bar">
@@ -15,13 +21,95 @@
         </button>
         }
     </div>
-    <input #q type="search" class="form-control collection-search" placeholder="Buscar en la colección..."
-        (input)="query.set(q.value)">
+
+    <div class="tools">
+        <div class="filter">
+            <button type="button" class="filter-btn" [class.active]="activeCount() > 0" aria-haspopup="true"
+                [attr.aria-expanded]="open()" (click)="open.set(!open())">
+                Filtros
+                @if (activeCount()) {
+                <span class="badge-count">{{ activeCount() }}</span>
+                }
+                <span aria-hidden="true">▾</span>
+            </button>
+
+            @if (open()) {
+            <div class="filter-panel" role="menu">
+                <div class="panel-head">
+                    <strong>Filtros</strong>
+                    @if (activeCount()) {
+                    <button type="button" class="link" (click)="clearFilters()">Limpiar</button>
+                    }
+                </div>
+
+                <section>
+                    <h4>Ordenar</h4>
+                    @for (o of sorts; track o[0]) {
+                    <button type="button" class="opt" role="menuitemradio" [class.on]="sort() === o[0]"
+                        [attr.aria-checked]="sort() === o[0]" (click)="sort.set(o[0])">
+                        <span class="box">✓</span>{{ o[1] }}
+                    </button>
+                    }
+                </section>
+
+                <section>
+                    <h4>Tipo</h4>
+                    @for (o of formatOptions; track o[0]) {
+                    <button type="button" class="opt" role="menuitemcheckbox" [class.on]="formats().includes(o[0])"
+                        [attr.aria-checked]="formats().includes(o[0])" (click)="toggleIn(formats, o[0])">
+                        <span class="box">✓</span>{{ o[1] }}
+                    </button>
+                    }
+                </section>
+
+                <section>
+                    <h4>Emisión</h4>
+                    @for (o of airingOptions; track o[0]) {
+                    <button type="button" class="opt" role="menuitemcheckbox" [class.on]="airings().includes(o[0])"
+                        [attr.aria-checked]="airings().includes(o[0])" (click)="toggleIn(airings, o[0])">
+                        <span class="box">✓</span>{{ o[1] }}
+                    </button>
+                    }
+                </section>
+
+                <section>
+                    <h4>Género <small>(debe tener todos los marcados)</small></h4>
+                    <div class="genre-grid">
+                        @for (o of genreOptions; track o[0]) {
+                        <button type="button" class="opt" role="menuitemcheckbox" [class.on]="genres().includes(o[0])"
+                            [attr.aria-checked]="genres().includes(o[0])" (click)="toggleIn(genres, o[0])">
+                            <span class="box">✓</span>{{ o[1] }}
+                        </button>
+                        }
+                    </div>
+                </section>
+            </div>
+            }
+        </div>
+
+        <input #q type="search" class="form-control collection-search" placeholder="Buscar en la colección..."
+            (input)="query.set(q.value)">
+    </div>
 </div>
 
 <div class="collection-head">
     <h2>{{ heading() }}</h2>
+
+    @if (compare()) {
+    <div class="seg" role="tablist" aria-label="Comparar con mi lista">
+        @for (s of scopes; track s[0]) {
+        <button type="button" role="tab" [class.on]="scope() === s[0]" [attr.aria-selected]="scope() === s[0]"
+            (click)="scope.set(s[0])">
+            {{ s[1] }} <span class="n">{{ scopeCount(s[0]) }}</span>
+        </button>
+        }
+    </div>
+    }
 </div>
+
+@if (compare() && scope() === 'discover') {
+<p class="hint">Animes de su lista que todavía no tienes. Al agregarlos pasan a "En común".</p>
+}
 
 @if (visible().length) {
 <div class="collection-grid">
@@ -32,8 +120,12 @@
 </div>
 } @else {
 <p class="empty">
-    @if (query().trim()) {
-    Ningún anime coincide con la búsqueda.
+    @if (filtering()) {
+    Ningún anime coincide con los filtros.
+    } @else if (compare() && scope() === 'common') {
+    Todavía no tienen animes en común.
+    } @else if (compare() && scope() === 'discover') {
+    Ya tienes todos los animes de esta colección.
     } @else if (tab() === 'Todos') {
     {{ emptyText() }}
     } @else {

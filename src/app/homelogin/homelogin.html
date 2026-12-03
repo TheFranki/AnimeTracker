@@ -1,9 +1,3 @@
-<app-catalog [interactive]="true">
-    <a routerLink="/profile" class="profile-link">
-        @if (profileImage()) {
-        <img [src]="profileImage()" [alt]="profileName()" class="profile">
-        } @else {
-        <div class="profile profile-default" role="img" [attr.aria-label]="profileName()"></div>
-        }
-    </a>
-</app-catalog>
+<app-landing [interactive]="true">
+    <app-profile-link headerRight />
+</app-landing>

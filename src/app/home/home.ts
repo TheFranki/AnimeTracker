@@ -1,10 +1,11 @@
+// home.ts
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Catalog } from '../catalog/catalog';
+import { Landing } from '../shared/landing/landing';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Catalog],
+  imports: [RouterLink, Landing],
   templateUrl: './home.html',
 })
 export class Home {}

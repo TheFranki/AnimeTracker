@@ -1,7 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
+
 export class CatalogFilters {
+  
   readonly search = signal('');
   readonly format = signal('');
   readonly genre = signal('');

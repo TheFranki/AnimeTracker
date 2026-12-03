@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth';
+import { passwordChecks } from '../services/password-rules';
 
 const MIN_AGE = 13;
 
@@ -59,7 +60,7 @@ export class Signup {
       return;
     }
 
-    if (!this.passwordValid){
+    if (!this.passwordValid) {
       this.error.set('La contraseña no cumple los requisitos.');
       return;
     }
@@ -135,17 +136,11 @@ export class Signup {
     }
   }
 
-  get checks(): Array<{ok: boolean; label: string}>{
-    const p = this.password;
-    return[
-      {ok: p.length >= 8, label: 'Mínimo 8 letras'},
-      {ok: /[a-z]/.test(p), label: 'Una letra minúscula'},
-      {ok: /[A-Z]/.test(p), label: 'Una letra mayúscula'},
-      {ok: /\d/.test(p), label: 'Un número'},
-      {ok: SYMBOLS.test(p), label:'Un símbolo'},
-    ];
-  }
-  get passwordValid():boolean{
-    return this.checks.every(c => c.ok);
-  }
+  get checks() {
+  return passwordChecks(this.password);
+}
+
+get passwordValid(): boolean {
+  return this.checks.every(c => c.ok);
+}
 }

@@ -6,7 +6,12 @@ const PER_PAGE = 24;
 
 const FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL']);
 const STATUSES = new Set(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED']);
-const SORTS = new Set(['POPULARITY_DESC', 'TITLE_ROMAJI', 'TITLE_ROMAJI_DESC']);
+
+const SORTS = new Set([
+  'POPULARITY_DESC', 'SCORE_DESC', 'TITLE_ROMAJI', 'TITLE_ROMAJI_DESC',
+  'START_DATE_DESC', 'START_DATE',
+]);
+
 const GENRES = new Set([
   'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo',
   'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life',
@@ -21,17 +26,19 @@ const CORS = {
 
 const QUERY = `
 query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult: Boolean,
-       $format: MediaFormat, $genre: String, $status: MediaStatus,
-       $after: FuzzyDateInt, $before: FuzzyDateInt) {
+       $format: MediaFormat, $genre: String, $genreNot: [String], $status: MediaStatus,
+       $statusNot: MediaStatus, $after: FuzzyDateInt, $before: FuzzyDateInt) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { hasNextPage }
     media(type: ANIME, isAdult: $isAdult, search: $search, sort: $sort, format: $format,
-          genre: $genre, status: $status, startDate_greater: $after, startDate_lesser: $before) {
+          genre: $genre, genre_not_in: $genreNot, status: $status, status_not: $statusNot,
+          startDate_greater: $after, startDate_lesser: $before) {
       id
       isAdult
       format
       status
       genres
+      averageScore
       popularity
       startDate { year }
       title { romaji english }
@@ -40,12 +47,12 @@ query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult:
   }
 }`;
 
-const COLS = 'id,title,image_url,is_adult,year,format,status,genres,popularity';
+const COLS = 'id,title,image_url,is_adult,year,format,status,genres,score,popularity';
 
 type Row = {
   id: number; title: string; image_url: string; is_adult: boolean; year: number | null;
   format: string | null; status: string | null; genres: string[];
-  popularity: number | null;
+  score: number | null; popularity: number | null;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -127,9 +134,16 @@ Deno.serve(async (req) => {
     if (genre) variables.genre = genre;
     if (status) variables.status = status;
     if (year) {
-      variables.after = (year - 1) * 10000 + 9999; 
-      variables.before = (year + 1) * 10000; 
+      variables.after = (year - 1) * 10000 + 9999;
+      variables.before = (year + 1) * 10000;
     }
+    const byDate = sort === 'START_DATE_DESC' || sort === 'START_DATE';
+    if (byDate) {
+      if (sort === 'START_DATE_DESC' && !status) variables.statusNot = 'NOT_YET_RELEASED';
+      if (!year) variables.after = 10000;
+    }
+    if (!adult) variables.genreNot = ['Hentai'];
+    variables.formatNot = ['MUSIC'];
 
     const res = await fetch(ANILIST, {
       method: 'POST',
@@ -149,14 +163,15 @@ Deno.serve(async (req) => {
         id: m.id,
         title: m.title?.romaji || m.title?.english || 'Sin título',
         image_url: m.coverImage?.large,
-        is_adult: !!m.isAdult,
+        is_adult: !!m.isAdult || (m.genres ?? []).includes('Hentai'),
         year: m.startDate?.year ?? null,
         format: m.format ?? null,
         status: m.status ?? null,
         genres: m.genres ?? [],
+        score: m.averageScore ?? null,
         popularity: m.popularity ?? null,
       }))
-      .filter((r: Row) => r.image_url);
+      .filter((r: Row) => r.image_url && r.format !== 'MUSIC' && (adult || !r.is_adult));
 
     const hasNext = !!pageData.pageInfo?.hasNextPage;
 

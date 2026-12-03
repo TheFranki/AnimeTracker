@@ -79,17 +79,14 @@ html {
     grid-template-columns: 1fr auto;
     row-gap: 12px;
   }
-
   .header-left {
     grid-column: 1;
     grid-row: 1;
   }
-
   .header-right {
     grid-column: 2;
     grid-row: 1;
   }
-
   .header-center {
     grid-column: 1 / -1;
     grid-row: 2;

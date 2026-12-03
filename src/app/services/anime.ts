@@ -20,6 +20,9 @@ export type cardContent = {
     estado: status | null;
     year: number | null;
     format: string | null;
+    airing: string | null;
+    genres: string[];
+    other?: { favorito: boolean; estado: status | null };
 };
 
 export type AnimeDetail = {
@@ -43,8 +46,9 @@ type AnimeRow = {
     image_url: string;
     year: number | null;
     format: string | null;
+    status: string | null;
+    genres: string[];
 };
-
 export type Mark = { favorito: boolean; estado: status | null };
 type SearchResult = { items: AnimeRow[]; hasNext: boolean };
 type MarkRow = Mark & { anime_id: number; anime: AnimeRow | null };
@@ -56,10 +60,20 @@ export class animeService {
     private known = signal<Map<number, AnimeRow>>(new Map());
     private marks = signal<Map<number, Mark>>(new Map());
     private catalogIds = signal<number[]>([]);
-
     readonly loading = signal(false);
     readonly error = signal('');
     readonly hasMore = signal(false);
+
+    private featuredIds = signal<number[]>([]);
+    private featuredRequest = 0;
+    readonly featuredLoading = signal(false);
+    readonly featured = computed(() =>
+        this.featuredIds()
+            .slice(0, 20)
+            .map(id => this.toCard(id))
+            .filter((c): c is cardContent => !!c)
+    );
+    readonly featuredError = signal('');
 
     private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '' };
     private filterKey = '';
@@ -107,6 +121,8 @@ export class animeService {
             estado: m?.estado ?? null,
             year: row.year ?? null,
             format: row.format ?? null,
+            airing: row.status ?? null,
+            genres: row.genres ?? [],
         };
     }
 
@@ -116,6 +132,18 @@ export class animeService {
             rows.forEach(r => next.set(r.id, r));
             return next;
         });
+    }
+
+    remember(cards: cardContent[]): void {
+        this.addKnown(cards.map(c => ({
+            id: c.id,
+            title: c.title,
+            image_url: c.imageUrl,
+            year: c.year,
+            format: c.format,
+            status: c.airing,
+            genres: c.genres,
+        })));
     }
 
     async applyFilters(f: Filters): Promise<void> {
@@ -129,9 +157,25 @@ export class animeService {
         await this.fetchPage();
     }
 
-    async loadMore(): Promise<void> {
-        if (this.loading() || !this.hasMore()) return;
-        await this.fetchPage();
+    async loadFeatured(): Promise<void> {
+        if (this.featuredIds().length || this.featuredLoading()) return;
+        const mine = ++this.featuredRequest;
+        this.featuredLoading.set(true);
+        this.featuredError.set('');
+
+        const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
+            body: { status: 'RELEASING', page: 1 },
+        });
+        if (mine !== this.featuredRequest) return;
+
+        this.featuredLoading.set(false);
+        if (error || !data?.items) {
+            console.error('anime-search (en emisión):', error);
+            this.featuredError.set('No se pudieron cargar los animes.');
+            return;
+        }
+        this.addKnown(data.items);
+        this.featuredIds.set(data.items.map(i => i.id));
     }
 
     private async fetchPage(): Promise<void> {
@@ -179,8 +223,13 @@ export class animeService {
         }
         if (error || !data || !data.id) return null;
         this.addKnown([{
-            id: data.id, title: data.title, image_url: data.image_url,
-            year: data.year, format: data.format,
+            id: data.id,
+            title: data.title,
+            image_url: data.image_url,
+            year: data.year,
+            format: data.format,
+            status: data.status,
+            genres: data.genres,
         }]);
         return data;
     }
@@ -191,49 +240,52 @@ export class animeService {
 
     private async onUserChange(uid: string | null): Promise<void> {
         const hadCatalog = this.page > 0;
+        const hadFeatured = this.featuredIds().length > 0 || this.featuredLoading();
+
+        this.featuredRequest++;
+        this.featuredLoading.set(false);
+        this.featuredIds.set([]);
+
         this.known.set(new Map());
         this.catalogIds.set([]);
         this.hasMore.set(false);
         this.page = 0;
+
         await this.loadMarks(uid);
+
         if (hadCatalog) await this.fetchPage();
+        if (hadFeatured) await this.loadFeatured();
+    }
+
+    async loadMore(): Promise<void> {
+        if (this.loading() || !this.hasMore()) return;
+        await this.fetchPage();
     }
 
     private async loadMarks(uid: string | null): Promise<void> {
-    if (!uid) {
         this.marks.set(new Map());
-        return;
-    }
+        if (!uid) return;
 
-    const { data, error } = await this.auth.supabase
-        .from('user_anime')
-        .select('anime_id,favorito,estado,anime(id,title,image_url,year,format)')
-        .eq('user_id', uid);
+        const { data, error } = await this.auth.supabase
+            .from('user_anime')
+            .select('anime_id, favorito, estado')
+            .eq('user_id', uid);
 
-    if (this.auth.userId() !== uid) return;
-
-    if (error || !data) {
-        console.error('user_anime select:', error);
-        return;
-    }
-
-    const marks = new Map<number, Mark>();
-    const rows: AnimeRow[] = [];
-
-    for (const r of data as unknown as MarkRow[]) {
-        marks.set(r.anime_id, {
-            favorito: r.favorito,
-            estado: r.estado
-        });
-
-        if (r.anime) {
-            rows.push(r.anime);
+        if (error) {
+            console.error('Error cargando marcas:', error);
+            this.error.set('No se pudieron cargar tus animes guardados.');
+            return;
         }
-    }
 
-    this.marks.set(marks);
-    this.addKnown(rows);
-}
+        const marks = new Map<number, Mark>();
+        for (const row of data ?? []) {
+            marks.set(row.anime_id, {
+                favorito: row.favorito,
+                estado: row.estado as status | null,
+            });
+        }
+        this.marks.set(marks);
+    }
 
     async toggleFavorito(id: number): Promise<void> {
         const m = this.markOf(id);

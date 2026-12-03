@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
-import { AuthService } from '../services/auth';
+import { AuthService, SignInError } from '../services/auth';
 
 @Component({
   selector: 'app-login',
@@ -25,20 +25,30 @@ export class Login {
     this.loading.set(false);
 
     if (error) {
-      this.error.set(this.message(error.code));
+      this.error.set(this.message(error));
       return;
     }
     await this.router.navigate(['/homelogin']);
   }
 
-  private message(code?: string): string {
-    switch (code) {
+  private minutes(seconds = 900): string {
+    const m = Math.max(1, Math.ceil(seconds / 60));
+    return m === 1 ? '1 minuto' : `${m} minutos`;
+  }
+
+  private message(e: SignInError): string {
+    switch (e.code) {
       case 'invalid_credentials':
-        return 'Correo o contraseña incorrectos.';
+        if (e.remaining === undefined) return 'Correo o contraseña incorrectos.';
+        return e.remaining > 0
+          ? `Correo o contraseña incorrectos. Te ${e.remaining === 1 ? 'queda 1 intento' : `quedan ${e.remaining} intentos`}.`
+          : `Demasiados intentos. Podrás volver a intentarlo en ${this.minutes(e.retryAfter)}.`;
+      case 'too_many_attempts':
+        return `Demasiados intentos. Inténtalo de nuevo en ${this.minutes(e.retryAfter)}.`;
       case 'email_not_confirmed':
         return 'Confirma tu correo antes de iniciar sesión.';
       case 'over_request_rate_limit':
-        return 'Demasiados intentos. Espera un momento.';
+        return 'Hay muchas solicitudes en este momento. Espera un momento.';
       default:
         return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
     }

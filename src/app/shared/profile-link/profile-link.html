@@ -1,0 +1,7 @@
+<a routerLink="/profile" class="profile-link" aria-label="Ir a mi perfil">
+    @if (image()) {
+    <img [src]="image()" [alt]="name()" class="profile">
+    } @else {
+    <div class="profile profile-default" role="img" [attr.aria-label]="name()"></div>
+    }
+</a>

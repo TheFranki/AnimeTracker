@@ -1,0 +1,9 @@
+
+<app-catalog [interactive]="loggedIn()">
+    <button class="btn btn-primary header-btn" type="button" [routerLink]="homeLink()">Inicio</button>
+    @if (loggedIn()) {
+    <app-profile-link />
+    } @else {
+    <button class="btn btn-primary header-btn" type="button" routerLink="/login">Iniciar sesión</button>
+    }
+</app-catalog>

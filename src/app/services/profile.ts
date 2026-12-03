@@ -28,7 +28,9 @@ const isAdultAge = (birth?: string | null): boolean => {
 };
 
 @Injectable({ providedIn: 'root' })
+
 export class ProfileService {
+
   private auth = inject(AuthService);
 
   readonly name = signal('');
@@ -38,6 +40,7 @@ export class ProfileService {
   readonly showAdult = signal(false);
   readonly adultAllowed = signal(false);
   readonly isPublic = signal(true);
+  readonly createdAt = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -55,18 +58,18 @@ export class ProfileService {
       this.showAdult.set(false);
       this.adultAllowed.set(false);
       this.isPublic.set(true);
+      this.createdAt.set(null);
       return;
     }
 
     const { data, error } = await this.auth.supabase
       .from('profiles')
-      .select('username,bio,avatar_url,banner_url,birth_date,show_adult,is_public')
+      .select('username,bio,avatar_url,banner_url,birth_date,show_adult,is_public,created_at')
       .eq('id', uid)
       .maybeSingle();
 
     if (error) console.error('profiles select:', error);
     if (!data) console.warn('profiles select: no hay perfil para este usuario', uid);
-
     if (this.auth.userId() !== uid || !data) return;
     this.name.set(data.username);
     this.bio.set(data.bio ?? '');
@@ -75,6 +78,7 @@ export class ProfileService {
     this.isPublic.set(data.is_public ?? true);
     this.adultAllowed.set(isAdultAge(data.birth_date));
     this.showAdult.set(!!data.show_adult && isAdultAge(data.birth_date));
+    this.createdAt.set(data.created_at ?? null);
   }
 
   async update(u: ProfileUpdate): Promise<string | null> {
@@ -111,7 +115,6 @@ export class ProfileService {
       }
       return current;
     };
-
     try {
       const banner = await resolve('banner', u.bannerFile, u.removeBanner, this.banner());
       const avatar = await resolve('avatar', u.avatarFile, u.removeAvatar, this.avatar());
@@ -129,7 +132,6 @@ export class ProfileService {
         })
         .eq('id', uid)
         .select('id');
-
       if (error) {
         console.error('profiles update:', error);
         throw new Error(
@@ -140,7 +142,6 @@ export class ProfileService {
         console.error('profiles update: 0 filas modificadas (¿falta el perfil?)');
         throw new Error('No se encontró tu perfil en la base de datos.');
       }
-
       this.name.set(u.name);
       this.bio.set(u.bio);
       this.banner.set(banner);

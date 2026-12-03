@@ -6,4 +6,6 @@ import { Component } from '@angular/core';
   styleUrl: './shared.css',
   templateUrl: './shared.html',
 })
-export class Shared {}
+export class Shared {
+  
+}

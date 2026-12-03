@@ -18,11 +18,11 @@
     } @else {
     @if (profile(); as p) {
     <app-profile-card [banner]="p.banner_url" [avatar]="p.avatar_url" [name]="p.username" [bio]="p.bio"
-        [subtitle]="memberSince()" />
+        [since]="memberSince()" />
 
-    <app-collection [cards]="cards()" [interactive]="false" [heading]="'Colección de ' + p.username"
-        emptyText="Este usuario todavía no ha agregado animes." />
-        
+    <app-collection [cards]="cards()" [compare]="true" [mineCount]="mineCount()"
+        [heading]="'Colección de ' + p.username" emptyText="Este usuario todavía no ha agregado animes."
+        (toggle)="toggleFavorito($event)" (changeStatus)="addStatus($event.id, $event.estado)" />
     }
-}
+    }
 </div>

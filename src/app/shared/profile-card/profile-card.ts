@@ -5,10 +5,13 @@ import { Component, input } from '@angular/core';
   templateUrl: './profile-card.html',
   styleUrl: './profile-card.css',
 })
+
 export class ProfileCard {
+
   banner = input<string | null>(null);
   avatar = input<string | null>(null);
   name = input('');
   bio = input('');
-  subtitle = input('');
+  since = input('');
+  notice = input('');
 }

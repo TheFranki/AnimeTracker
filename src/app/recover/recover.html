@@ -1,1 +1,45 @@
-<p>recover works!</p>
+<div class="container-fluid py-4">
+    <header class="app-header">
+        <div class="header-right">
+            <button class="btn btn-primary header-btn" type="button" routerLink="/login">Regresar</button>
+        </div>
+    </header>
+    <hr>
+</div>
+
+<div class="container d-flex justify-content-center align-items-center my-2">
+    <div class="card p-4 shadow-sm" style="width: 25rem;">
+        <h3 class="text-center mb-3">Recuperar contraseña</h3>
+        <p class="text-secondary small">
+            Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva.
+        </p>
+
+        @if (sent()) {
+        <div class="alert alert-success" role="status">
+            Si ese correo tiene una cuenta, te enviamos el enlace. Revisa también la carpeta de spam.
+        </div>
+        }
+
+        <form #f="ngForm" (ngSubmit)="f.valid && submit()">
+            <div class="mb-3">
+                <h6>Correo Electrónico</h6>
+                <input type="email" class="form-control" name="email" placeholder="correo@ejemplo.com"
+                    [(ngModel)]="email" required autocomplete="email">
+            </div>
+
+            @if (error()) {
+            <div class="text-danger mb-3" role="alert">{{ error() }}</div>
+            }
+
+            <button type="submit" class="btn btn-primary w-100" [disabled]="loading() || wait() > 0">
+                @if (loading()) {
+                Enviando...
+                } @else if (wait() > 0) {
+                Reenviar en {{ wait() }} s
+                } @else {
+                {{ sent() ? 'Reenviar enlace' : 'Enviar enlace' }}
+                }
+            </button>
+        </form>
+    </div>
+</div>

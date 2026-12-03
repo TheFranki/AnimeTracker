@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { cardContent } from '../services/anime';
+import { animeService, cardContent, status } from '../services/anime';
 import { AuthService } from '../services/auth';
 import { PublicProfile, UsersService } from '../services/users';
 import { Collection } from '../shared/collection/collection';
@@ -18,10 +18,25 @@ export class UserProfilePage {
   private router = inject(Router);
   private auth = inject(AuthService);
   private users = inject(UsersService);
+  private anime = inject(animeService);
 
   profile = signal<PublicProfile | null>(null);
-  cards = signal<cardContent[]>([]);
+  theirs = signal<cardContent[]>([]);
   loading = signal(true);
+
+  cards = computed<cardContent[]>(() =>
+    this.theirs().map(t => {
+      const mine = this.anime.markOf(t.id);
+      return {
+        ...t,
+        favorito: mine.favorito,
+        estado: mine.estado,
+        other: { favorito: t.favorito, estado: t.estado },
+      };
+    })
+  );
+
+  mineCount = computed(() => this.anime.mine().length);
 
   memberSince = computed(() => {
     const p = this.profile();
@@ -37,7 +52,7 @@ export class UserProfilePage {
   private async load(username: string): Promise<void> {
     this.loading.set(true);
     this.profile.set(null);
-    this.cards.set([]);
+    this.theirs.set([]);
     await this.auth.ready;
 
     const found = await this.users.profile(username);
@@ -48,9 +63,19 @@ export class UserProfilePage {
     }
 
     if (found) {
+      const list = await this.users.list(found.username);
+      this.anime.remember(list);
       this.profile.set(found);
-      this.cards.set(await this.users.list(found.username));
+      this.theirs.set(list);
     }
     this.loading.set(false);
+  }
+
+  toggleFavorito(id: number): void {
+    void this.anime.toggleFavorito(id);
+  }
+
+  addStatus(id: number, estado: status | null): void {
+    void this.anime.setStatus(id, estado);
   }
 }
