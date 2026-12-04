@@ -1,21 +1,8 @@
 <div class="stats">
-    <div class="stat total">
-        <strong>{{ total() }}</strong>
-        <span>Total</span>
-    </div>
-
+    <div class="stat total"><strong>{{ total() }}</strong><span>Total</span></div>
     @for (t of statTabs; track t) {
-    <div class="stat">
-        <strong>{{ count(t) }}</strong>
-        <span>{{ t }}</span>
-    </div>
+    <div class="stat"><strong>{{ count(t) }}</strong><span>{{ t }}</span></div>
     }
-
-    <div class="stat">
-        <strong>{{ count('Favoritos') }}</strong>
-        <span>Favoritos</span>
-    </div>
-
     @if (compare()) {
     <div class="stat match">
         <strong>{{ matchPct() === null ? '—' : matchPct() + '%' }}</strong>

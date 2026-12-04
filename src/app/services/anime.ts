@@ -265,28 +265,48 @@ export class animeService {
     }
 
     private async loadMarks(uid: string | null): Promise<void> {
-        this.marks.set(new Map());
-        if (!uid) return;
+        if (!uid) {
+            this.marks.set(new Map());
+            return;
+        }
 
-        const { data, error } = await this.auth.supabase
-            .from('user_anime')
-            .select('anime_id, favorito, estado')
-            .eq('user_id', uid);
+        type ListRow = {
+            anime_id: number;
+            title: string;
+            image_url: string;
+            year: number | null;
+            format: string | null;
+            airing: string | null;
+            genres: string[] | null;
+            favorito: boolean;
+            estado: status | null;
+        };
 
-        if (error) {
-            console.error('Error cargando marcas:', error);
-            this.error.set('No se pudieron cargar tus animes guardados.');
+        const { data, error } = await this.auth.supabase.rpc('get_my_list');
+
+        if (this.auth.userId() !== uid) return;
+        if (error || !data) {
+            console.error('get_my_list:', error);
+            this.error.set('No se pudo cargar tu lista.');
             return;
         }
 
         const marks = new Map<number, Mark>();
-        for (const row of data ?? []) {
-            marks.set(row.anime_id, {
-                favorito: row.favorito,
-                estado: row.estado as status | null,
+        const rows: AnimeRow[] = [];
+        for (const r of data as ListRow[]) {
+            marks.set(r.anime_id, { favorito: r.favorito, estado: r.estado });
+            rows.push({
+                id: r.anime_id,
+                title: r.title,
+                image_url: r.image_url,
+                year: r.year,
+                format: r.format,
+                status: r.airing,
+                genres: r.genres ?? [],
             });
         }
         this.marks.set(marks);
+        this.addKnown(rows);
     }
 
     async toggleFavorito(id: number): Promise<void> {
