@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { ESTADOS, cardContent, status } from '../anime';
 import { FORMAT_LABEL } from '../anime-labels';
 
+const MENU_HEIGHT = 270;
+
 @Component({
   imports: [RouterLink],
   selector: 'app-anime-card',
@@ -17,6 +19,7 @@ export class AnimeCard {
 
   readonly estado: status[] = ESTADOS;
   menuOpen = signal(false);
+  openUp = signal(false);
 
   meta = computed(() => {
     const c = this.card();
@@ -33,6 +36,17 @@ export class AnimeCard {
   });
 
   private host = inject(ElementRef<HTMLElement>);
+
+  toggleMenu(trigger: HTMLElement): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom;
+    this.openUp.set(below < MENU_HEIGHT && rect.top > below);
+    this.menuOpen.set(true);
+  }
 
   change(e: status | null): void {
     this.status.emit(e);

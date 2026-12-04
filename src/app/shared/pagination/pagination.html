@@ -1,0 +1,19 @@
+<nav class="pager" aria-label="Paginación">
+    <button type="button" class="pg arrow" aria-label="Página anterior" [disabled]="disabled() || page() <= 1"
+        (click)="go.emit(page() - 1)">«</button>
+
+    @for (it of items(); track $index) {
+    @if (it.n === null) {
+    <span class="gap" aria-hidden="true">…</span>
+    } @else {
+    <button type="button" class="pg" [class.on]="it.n === page()" [class.far]="it.far"
+        [attr.aria-current]="it.n === page() ? 'page' : null" [attr.aria-label]="'Página ' + it.n"
+        [disabled]="disabled()" (click)="it.n !== page() && go.emit(it.n)">
+        {{ it.n }}
+    </button>
+    }
+    }
+
+    <button type="button" class="pg arrow" aria-label="Página siguiente" [disabled]="disabled() || page() >= known()"
+        (click)="go.emit(page() + 1)">»</button>
+</nav>

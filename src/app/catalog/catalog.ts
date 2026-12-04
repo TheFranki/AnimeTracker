@@ -4,10 +4,11 @@ import { Filters, animeService, status } from '../services/anime';
 import { GENRE_LABEL } from '../services/anime-labels';
 import { CatalogFilters } from '../services/catalog-filters';
 import { AnimeCard } from '../services/anime-card/anime-card';
+import { Pagination } from '../shared/pagination/pagination';
 
 @Component({
   selector: 'app-catalog',
-  imports: [FormsModule, AnimeCard],
+  imports: [FormsModule, AnimeCard, Pagination],
   templateUrl: './catalog.html',
   styleUrl: './catalog.css',
 })
@@ -50,7 +51,9 @@ export class Catalog {
   cards = this.anime.cards;
   loading = this.anime.loading;
   error = this.anime.error;
-  hasMore = this.anime.hasMore;
+  page = this.anime.page;
+  knownLast = this.anime.knownLast;
+  ended = this.anime.ended;
 
   private first = true;
 
@@ -83,7 +86,8 @@ export class Catalog {
     void this.anime.setStatus(id, estado);
   }
 
-  loadMore(): void {
-    void this.anime.loadMore();
+  async goTo(n: number): Promise<void> {
+    await this.anime.goToPage(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

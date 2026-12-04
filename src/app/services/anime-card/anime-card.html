@@ -25,11 +25,12 @@
   @if (interactive()) {
   <div class="card-foot">
     <div class="options">
-      <button type="button" class="options-btn" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+      <button #trigger type="button" class="options-btn" [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu(trigger)">
         {{ card().estado ?? 'Estado' }} ▾
       </button>
       @if (menuOpen()) {
-      <ul class="options-menu">
+      <ul class="options-menu" [class.up]="openUp()">
         @for (e of estado; track e) {
         <li>
           <button type="button" (click)="change(e)">

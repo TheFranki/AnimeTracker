@@ -82,5 +82,6 @@
   align-items: center;
   justify-content: center;
   width: 40px;
+  min-width: 0;
   padding: 0;
 }

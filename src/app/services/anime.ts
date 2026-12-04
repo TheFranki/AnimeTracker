@@ -53,7 +53,20 @@ type AnimeRow = {
 };
 export type Mark = { favorito: boolean; estado: status | null };
 type SearchResult = { items: AnimeRow[]; hasNext: boolean };
-type MarkRow = Mark & { anime_id: number; anime: AnimeRow | null };
+
+type ListRow = {
+    anime_id: number;
+    title: string;
+    image_url: string;
+    year: number | null;
+    format: string | null;
+    airing: string | null;
+    genres: string[] | null;
+    favorito: boolean;
+    estado: status | null;
+};
+
+const MAX_PAGE = 40;
 
 @Injectable({ providedIn: 'root' })
 export class animeService {
@@ -62,28 +75,32 @@ export class animeService {
     private known = signal<Map<number, AnimeRow>>(new Map());
     private marks = signal<Map<number, Mark>>(new Map());
     private catalogIds = signal<number[]>([]);
-    readonly loading = signal(false);
-    readonly error = signal('');
-    readonly hasMore = signal(false);
-
     private featuredIds = signal<number[]>([]);
     private featuredRequest = 0;
+
+    readonly loading = signal(false);
+    readonly error = signal('');
     readonly featuredLoading = signal(false);
-    readonly featured = computed(() =>
-        this.featuredIds()
-            .slice(0, 20)
-            .map(id => this.toCard(id))
-            .filter((c): c is cardContent => !!c)
-    );
     readonly featuredError = signal('');
+
+    readonly page = signal(1);
+    readonly knownLast = signal(1);
+    readonly ended = signal(false);
 
     private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '' };
     private filterKey = '';
-    private page = 0;
+    private loadedOnce = false;
     private requestId = 0;
 
     readonly cards = computed(() =>
         this.catalogIds()
+            .map(id => this.toCard(id))
+            .filter((c): c is cardContent => !!c)
+    );
+
+    readonly featured = computed(() =>
+        this.featuredIds()
+            .slice(0, 20)
             .map(id => this.toCard(id))
             .filter((c): c is cardContent => !!c)
     );
@@ -150,13 +167,54 @@ export class animeService {
 
     async applyFilters(f: Filters): Promise<void> {
         const key = JSON.stringify(f);
-        if (key === this.filterKey && this.page > 0) return;
+        if (key === this.filterKey && this.loadedOnce) return;
         this.filterKey = key;
         this.filters = f;
-        this.page = 0;
         this.catalogIds.set([]);
-        this.hasMore.set(false);
-        await this.fetchPage();
+        this.knownLast.set(1);
+        this.ended.set(false);
+        await this.fetchPage(1);
+    }
+
+    async goToPage(n: number): Promise<void> {
+        if (this.loading() || n < 1 || n > this.knownLast() || n === this.page()) return;
+        await this.fetchPage(n);
+    }
+
+    private async fetchPage(target: number): Promise<void> {
+        const mine = ++this.requestId;
+        this.loading.set(true);
+        this.error.set('');
+
+        const f = this.filters;
+        const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
+            body: {
+                search: f.search,
+                format: f.format,
+                genre: f.genre,
+                year: f.year,
+                status: f.airing,
+                sort: f.sort,
+                page: target,
+            },
+        });
+        if (mine !== this.requestId) return;
+
+        this.loading.set(false);
+        if (error || !data?.items) {
+            console.error('anime-search:', error);
+            this.error.set('No se pudieron cargar los animes.');
+            return;
+        }
+
+        this.loadedOnce = true;
+        this.addKnown(data.items);
+        this.catalogIds.set(data.items.map(i => i.id));
+        this.page.set(target);
+
+        const more = data.hasNext && target < MAX_PAGE;
+        this.knownLast.update(k => Math.max(k, target + (more ? 1 : 0)));
+        if (!more) this.ended.set(true);
     }
 
     async loadFeatured(): Promise<void> {
@@ -178,41 +236,6 @@ export class animeService {
         }
         this.addKnown(data.items);
         this.featuredIds.set(data.items.map(i => i.id));
-    }
-
-    private async fetchPage(): Promise<void> {
-        const mine = ++this.requestId;
-        this.loading.set(true);
-        this.error.set('');
-
-        const f = this.filters;
-        const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
-            body: {
-                search: f.search,
-                format: f.format,
-                genre: f.genre,
-                year: f.year,
-                status: f.airing,
-                sort: f.sort,
-                page: this.page + 1,
-            },
-        });
-        if (mine !== this.requestId) return;
-
-        this.loading.set(false);
-        if (error || !data?.items) {
-            console.error('anime-search:', error);
-            this.error.set('No se pudieron cargar los animes.');
-            return;
-        }
-
-        this.page += 1;
-        this.addKnown(data.items);
-        this.catalogIds.update(ids => {
-            const seen = new Set(ids);
-            return [...ids, ...data.items.map(i => i.id).filter(id => !seen.has(id))];
-        });
-        this.hasMore.set(data.hasNext);
     }
 
     async detail(id: number): Promise<AnimeDetail | null> {
@@ -241,7 +264,7 @@ export class animeService {
     }
 
     private async onUserChange(uid: string | null): Promise<void> {
-        const hadCatalog = this.page > 0;
+        const hadCatalog = this.loadedOnce;
         const hadFeatured = this.featuredIds().length > 0 || this.featuredLoading();
 
         this.featuredRequest++;
@@ -250,18 +273,12 @@ export class animeService {
 
         this.known.set(new Map());
         this.catalogIds.set([]);
-        this.hasMore.set(false);
-        this.page = 0;
+        this.knownLast.set(1);
+        this.ended.set(false);
 
         await this.loadMarks(uid);
-
-        if (hadCatalog) await this.fetchPage();
+        if (hadCatalog) await this.fetchPage(1);
         if (hadFeatured) await this.loadFeatured();
-    }
-
-    async loadMore(): Promise<void> {
-        if (this.loading() || !this.hasMore()) return;
-        await this.fetchPage();
     }
 
     private async loadMarks(uid: string | null): Promise<void> {
@@ -269,18 +286,6 @@ export class animeService {
             this.marks.set(new Map());
             return;
         }
-
-        type ListRow = {
-            anime_id: number;
-            title: string;
-            image_url: string;
-            year: number | null;
-            format: string | null;
-            airing: string | null;
-            genres: string[] | null;
-            favorito: boolean;
-            estado: status | null;
-        };
 
         const { data, error } = await this.auth.supabase.rpc('get_my_list');
 
@@ -324,7 +329,7 @@ export class animeService {
         if (!uid) return;
 
         const prev = this.marks().get(id);
-        this.setMark(id, next);
+        this.setMark(id, next);   // se ve al instante; se revierte si falla
 
         const { error } = await this.auth.supabase.from('user_anime').upsert(
             { user_id: uid, anime_id: id, ...next, updated_at: new Date().toISOString() },

@@ -40,11 +40,12 @@ h1 em {
     margin-top: 16px;
 }
 
-.lead {
-    max-width: 100%;
-    margin: 0 0 6px;
-    font-size: clamp(26px, 4vw, 19px);
-    color: #ced4da;
+.hero-lead {
+  max-width: 42em;
+  margin: 0 0 6px;
+  font-size: clamp(15px, 2vw, 19px);
+  font-weight: 400;
+  color: #ced4da;
 }
 
 .aside {

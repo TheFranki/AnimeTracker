@@ -156,6 +156,11 @@ h3 {
   background: #343a40;
 }
 
+.options-menu.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
 .menu-divider {
   margin-top: 4px;
   padding-top: 4px;
