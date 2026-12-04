@@ -26,12 +26,14 @@ const CORS = {
 
 const QUERY = `
 query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult: Boolean,
-       $format: MediaFormat, $genre: String, $genreNot: [String], $status: MediaStatus,
-       $statusNot: MediaStatus, $after: FuzzyDateInt, $before: FuzzyDateInt) {
+       $format: MediaFormat, $formatNot: [MediaFormat], $genre: String, $genreNot: [String],
+       $status: MediaStatus, $statusNot: MediaStatus,
+       $after: FuzzyDateInt, $before: FuzzyDateInt) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { hasNextPage }
     media(type: ANIME, isAdult: $isAdult, search: $search, sort: $sort, format: $format,
-          genre: $genre, genre_not_in: $genreNot, status: $status, status_not: $statusNot,
+          format_not_in: $formatNot, genre: $genre, genre_not_in: $genreNot,
+          status: $status, status_not: $statusNot,
           startDate_greater: $after, startDate_lesser: $before) {
       id
       isAdult
@@ -137,13 +139,7 @@ Deno.serve(async (req) => {
       variables.after = (year - 1) * 10000 + 9999;
       variables.before = (year + 1) * 10000;
     }
-    const byDate = sort === 'START_DATE_DESC' || sort === 'START_DATE';
-    if (byDate) {
-      if (sort === 'START_DATE_DESC' && !status) variables.statusNot = 'NOT_YET_RELEASED';
-      if (!year) variables.after = 10000;
-    }
     if (!adult) variables.genreNot = ['Hentai'];
-    variables.formatNot = ['MUSIC'];
 
     const res = await fetch(ANILIST, {
       method: 'POST',
@@ -171,7 +167,7 @@ Deno.serve(async (req) => {
         score: m.averageScore ?? null,
         popularity: m.popularity ?? null,
       }))
-      .filter((r: Row) => r.image_url && r.format !== 'MUSIC' && (adult || !r.is_adult));
+      .filter((r: Row) => r.image_url && (adult || !r.is_adult));
 
     const hasNext = !!pageData.pageInfo?.hasNextPage;
 
