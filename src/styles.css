@@ -48,9 +48,10 @@ html {
 }
 
 .collection-grid {
+  --card-min: clamp(140px, 22vw, 200px);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+  gap: clamp(12px, 2.4vw, 24px);
   padding-block: 8px 24px;
 }
 
