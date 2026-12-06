@@ -20,8 +20,14 @@
 
             <div class="mb-3">
                 <h6>Contraseña</h6>
-                <input type="password" class="form-control" name="password" placeholder="Contraseña" ngModel required
-                    autocomplete="current-password">
+                <div class="input-group">
+                    <input [type]="showPassword ? 'text' : 'password'" class="form-control" name="password"
+                        placeholder="Contraseña" ngModel required autocomplete="current-password">
+                    <button class="btn btn-outline-secondary" type="button" (click)="togglePasswordVisibility()"
+                        [attr.aria-pressed]="showPassword">
+                        {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+                    </button>
+                </div>
             </div>
 
             @if (error()) {

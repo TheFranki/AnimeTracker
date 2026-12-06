@@ -1,6 +1,6 @@
 <div class="anime-search">
     <input type="search" placeholder="Buscar usuarios" autocomplete="off" aria-label="Buscar usuarios" [value]="query()"
-        (input)="onInput($any($event.target).value)" (focus)="open.set(true)" (keydown.escape)="open.set(false)">
+        (input)="onInput($any($event.target).value)" (focus)="onFocus()" (keydown.escape)="open.set(false)">
 </div>
 
 @if (open()) {

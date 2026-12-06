@@ -74,4 +74,9 @@ export class UserSearch {
   onDocClick(event: Event): void {
     if (!this.host.nativeElement.contains(event.target)) this.open.set(false);
   }
+
+  onFocus(): void {
+    this.open.set(true);
+    void this.recentUsers.refresh();
+  }
 }

@@ -3,12 +3,7 @@ import { AuthService } from './auth';
 import { UserHit } from './users';
 
 const MAX = 8;
-
-const isValid = (u: any): u is UserHit =>
-  !!u &&
-  typeof u.username === 'string' &&
-  /^[A-Za-z0-9_]{3,20}$/.test(u.username) &&
-  (u.avatar_url === null || (typeof u.avatar_url === 'string' && u.avatar_url.startsWith('https://')));
+const REFRESH_MS = 20_000;
 
 @Injectable({ providedIn: 'root' })
 export class RecentUsers {
@@ -16,54 +11,66 @@ export class RecentUsers {
 
   readonly list = signal<UserHit[]>([]);
 
+  private loadId = 0;
+  private lastLoad = 0;
+
   constructor() {
     effect(() => {
       const uid = this.auth.userId();
-      untracked(() => this.load(uid));
+      untracked(() => void this.load(uid));
     });
   }
 
-  private key(): string | null {
-    const uid = this.auth.userId();
-    return uid ? `recent-users:${uid}` : null;
-  }
-
-  private load(uid: string | null): void {
+  private async load(uid: string | null): Promise<void> {
+    const mine = ++this.loadId;
     if (!uid) {
       this.list.set([]);
       return;
     }
-    try {
-      const raw = JSON.parse(localStorage.getItem(`recent-users:${uid}`) ?? '[]');
-      this.list.set(Array.isArray(raw) ? raw.filter(isValid).slice(0, MAX) : []);
-    } catch {
-      this.list.set([]);
+
+    const { data, error } = await this.auth.supabase.rpc('get_recent_users');
+    if (mine !== this.loadId) return;
+    if (error) {
+      console.error('get_recent_users:', error);
+      return;
     }
+    this.lastLoad = Date.now();
+    this.list.set(((data as UserHit[] | null) ?? []).slice(0, MAX));
   }
 
-  private save(): void {
-    const key = this.key();
-    if (!key) return;
-    try {
-      localStorage.setItem(key, JSON.stringify(this.list()));
-    } catch {
-    }
+  async refresh(): Promise<void> {
+    if (Date.now() - this.lastLoad < REFRESH_MS) return;
+    await this.load(this.auth.userId());
   }
 
-  add(user: UserHit): void {
-    if (!this.key()) return;
+  async add(user: UserHit): Promise<void> {
+    if (!this.auth.userId()) return;
     const rest = this.list().filter(u => u.username.toLowerCase() !== user.username.toLowerCase());
     this.list.set([user, ...rest].slice(0, MAX));
-    this.save();
+
+    const { error } = await this.auth.supabase.rpc('add_recent_user', { p_username: user.username });
+    if (error) console.error('add_recent_user:', error);
   }
 
-  remove(username: string): void {
-    this.list.set(this.list().filter(u => u.username !== username));
-    this.save();
+  async remove(username: string): Promise<void> {
+    const prev = this.list();
+    this.list.set(prev.filter(u => u.username !== username));
+
+    const { error } = await this.auth.supabase.rpc('remove_recent_user', { p_username: username });
+    if (error) {
+      console.error('remove_recent_user:', error);
+      this.list.set(prev);
+    }
   }
 
-  clear(): void {
+  async clear(): Promise<void> {
+    const prev = this.list();
     this.list.set([]);
-    this.save();
+
+    const { error } = await this.auth.supabase.rpc('clear_recent_users');
+    if (error) {
+      console.error('clear_recent_users:', error);
+      this.list.set(prev);
+    }
   }
 }

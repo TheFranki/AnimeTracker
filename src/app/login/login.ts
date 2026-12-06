@@ -16,6 +16,8 @@ export class Login {
   loading = signal(false);
   error = signal('');
 
+  showPassword = false;
+
   async login(form: NgForm): Promise<void> {
     const { email, password } = form.value;
     this.error.set('');
@@ -52,5 +54,9 @@ export class Login {
       default:
         return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
     }
+  }
+
+  togglePasswordVisibility():void{
+    this.showPassword = !this.showPassword;
   }
 }
