@@ -16,11 +16,15 @@ export class AnimeDetailPage {
   private auth = inject(AuthService);
   private title = inject(Title);
   readonly anime = inject(animeService);
+
   readonly estados: status[] = ESTADOS;
 
   detail = signal<AnimeDetail | null>(null);
   loading = signal(true);
   expanded = signal(false);
+  translating = signal(false);
+  showOriginal = signal(false);
+
   loggedIn = computed(() => !!this.auth.session());
   homeLink = computed(() => (this.loggedIn() ? '/homelogin' : '/home'));
 
@@ -56,7 +60,14 @@ export class AnimeDetailPage {
   });
 
   genres = computed(() => (this.detail()?.genres ?? []).map(g => GENRE_LABEL[g] ?? g));
-  longSynopsis = computed(() => (this.detail()?.synopsis?.length ?? 0) > 450);
+
+  synopsisText = computed(() => {
+    const d = this.detail();
+    if (!d) return '';
+    return !this.showOriginal() && d.synopsis_es ? d.synopsis_es : (d.synopsis ?? '');
+  });
+
+  longSynopsis = computed(() => this.synopsisText().length > 450);
 
   constructor() {
     this.route.paramMap.subscribe(p => void this.load(Number(p.get('id'))));
@@ -66,12 +77,42 @@ export class AnimeDetailPage {
     this.loading.set(true);
     this.detail.set(null);
     this.expanded.set(false);
+    this.showOriginal.set(false);
+    this.translating.set(false);
     await this.auth.ready;
-    const d = Number.isInteger(id) && id > 0 ? await this.anime.detail(id) : null;
+    const d = Number.isInteger(id) && id > 0
+      ? await this.anime.detail(id)
+      : null;
     this.detail.set(d);
     this.loading.set(false);
-    if (d) this.title.setTitle(`${d.title} · AnimeTracker`);
+    if (d) {
+      this.title.setTitle(`${d.title} · AnimeTracker`);
+    }
+    if (d?.synopsis && !d.synopsis_es) {
+      void this.translate(d.id);
+    }
   }
+
+
+  private async translate(id: number): Promise<void> {
+    this.translating.set(true);
+    try {
+      const es = await this.anime.translateSynopsis(id);
+      const d = this.detail();
+
+      if (es && d?.id === id) {
+        this.detail.set({
+          ...d,
+          synopsis_es: es
+        });
+      }
+    } catch (error) {
+      console.error('Error al traducir:', error);
+    } finally {
+      this.translating.set(false);
+    }
+  }
+
 
   setEstado(id: number, value: string): void {
     void this.anime.setStatus(id, (value || null) as status | null);

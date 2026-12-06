@@ -39,4 +39,30 @@
     }
 </div>
 
+<div class="container-fluid pb-4 second">
+    <div class="section-head">
+        <div>
+            <h2 class="section-title">Animes</h2>
+            <p class="section-sub">Finalizaron últimamente</p>
+        </div>
+    </div>
+
+    @if (recentError()) {
+    <p class="text-danger text-center" role="alert">{{ recentError() }}</p>
+    }
+
+    <div class="collection-grid">
+        @for (card of recent(); track card.id) {
+        <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggleFavorito(card.id)"
+            (status)="addStatus(card.id, $event)" />
+        }
+    </div>
+
+    @if (recentLoading()) {
+    <p class="status">Cargando...</p>
+    } @else if (!recentError() && recent().length === 0) {
+    <p class="status">No hay animes terminados recientemente.</p>
+    }
+</div>
+
 <app-site-footer />

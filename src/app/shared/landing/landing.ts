@@ -22,8 +22,13 @@ export class Landing {
   loading = this.anime.featuredLoading;
   error = this.anime.featuredError;
 
+  recent = this.anime.recent;
+  recentLoading = this.anime.recentLoading;
+  recentError = this.anime.recentError;
+
   constructor() {
     void this.anime.loadFeatured();
+    void this.anime.loadRecent();
   }
 
   toggleFavorito(id: number): void {

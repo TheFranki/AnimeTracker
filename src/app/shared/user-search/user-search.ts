@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { RecentUsers } from '../../services/recent-users';
 import { UserHit, UsersService } from '../../services/users';
 
 @Component({
@@ -8,10 +9,12 @@ import { UserHit, UsersService } from '../../services/users';
   templateUrl: './user-search.html',
   styleUrl: './user-search.css',
 })
-
 export class UserSearch {
   private users = inject(UsersService);
+  private recentUsers = inject(RecentUsers);
   private host = inject(ElementRef<HTMLElement>);
+
+  recent = this.recentUsers.list;
 
   query = signal('');
   results = signal<UserHit[]>([]);
@@ -46,10 +49,21 @@ export class UserSearch {
     this.searching.set(false);
   }
 
-  pick(): void {
+  pick(user: UserHit): void {
+    this.recentUsers.add({ username: user.username, avatar_url: user.avatar_url ?? null });
     this.query.set('');
     this.results.set([]);
     this.open.set(false);
+  }
+
+  removeRecent(username: string, event: Event): void {
+    event.stopPropagation();
+    this.recentUsers.remove(username);
+  }
+
+  clearRecent(event: Event): void {
+    event.stopPropagation();
+    this.recentUsers.clear();
   }
 
   initial(name: string): string {

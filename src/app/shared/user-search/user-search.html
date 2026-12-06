@@ -3,25 +3,48 @@
         (input)="onInput($any($event.target).value)" (focus)="open.set(true)" (keydown.escape)="open.set(false)">
 </div>
 
-@if (open() && query().trim().length >= 2) {
+@if (open()) {
+@if (query().trim().length >= 2) {
 <ul class="results">
     @if (searching()) {
     <li class="state">Buscando...</li>
     } @else if (!results().length) {
     <li class="state">No se encontraron usuarios.</li>
     } @else {
-        @for (u of results(); track u.username) {
-        <li>
-            <a [routerLink]="['/u', u.username]" (click)="pick()">
-                @if (u.avatar_url) {
-                <img class="avatar" [src]="u.avatar_url" alt="">
-                } @else {
-                <span class="avatar">{{ initial(u.username) }}</span>
-                }
-                <span>{{ u.username }}</span>
-            </a>
-        </li>
-        }
+    @for (u of results(); track u.username) {
+    <li>
+        <a [routerLink]="['/u', u.username]" (click)="pick(u)">
+            @if (u.avatar_url) {
+            <img class="avatar" [src]="u.avatar_url" alt="">
+            } @else {
+            <span class="avatar">{{ initial(u.username) }}</span>
+            }
+            <span class="name">{{ u.username }}</span>
+        </a>
+    </li>
+    }
     }
 </ul>
+} @else if (recent().length) {
+<ul class="results">
+    <li class="head">
+        <span>Recientes</span>
+        <button type="button" class="link" (click)="clearRecent($event)">Borrar todo</button>
+    </li>
+    @for (u of recent(); track u.username) {
+    <li class="row">
+        <a [routerLink]="['/u', u.username]" (click)="pick(u)">
+            @if (u.avatar_url) {
+            <img class="avatar" [src]="u.avatar_url" alt="">
+            } @else {
+            <span class="avatar">{{ initial(u.username) }}</span>
+            }
+            <span class="name">{{ u.username }}</span>
+        </a>
+        <button type="button" class="x" [attr.aria-label]="'Quitar ' + u.username + ' de recientes'"
+            (click)="removeRecent(u.username, $event)">×</button>
+    </li>
+    }
+</ul>
+}
 }

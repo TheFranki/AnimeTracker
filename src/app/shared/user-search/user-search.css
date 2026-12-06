@@ -53,3 +53,60 @@
   font-size: 14px;
   color: #adb5bd;
 }
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #adb5bd;
+}
+
+.link {
+  border: 0;
+  background: transparent;
+  color: #ff8a70;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.row a {
+  flex: 1;
+  min-width: 0;
+}
+
+.x {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #adb5bd;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.x:hover {
+  background: #343a40;
+  color: #f8f9fa;
+}

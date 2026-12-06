@@ -68,10 +68,25 @@
 
     <div class="body">
         <section class="panel">
-            <h2>Sinopsis</h2>
+            <div class="panel-title">
+                <h2>Sinopsis</h2>
+                @if (translating()) {
+                <span class="note">Traduciendo…</span>
+                } @else if (d.synopsis_es) {
+                <button type="button" class="btn btn-link btn-sm p-0" (click)="showOriginal.set(!showOriginal())">
+                    {{ showOriginal() ? 'Ver traducción' : 'Ver original' }}
+                </button>
+                }
+            </div>
+
             <p class="synopsis" [class.clamped]="longSynopsis() && !expanded()">
-                {{ d.synopsis || 'Sin sinopsis disponible.' }}
+                {{ synopsisText() || 'Sin sinopsis disponible.' }}
             </p>
+
+            @if (d.synopsis_es && !showOriginal()) {
+            <p class="note">(Traducción automática: Puede contener errores.)</p>
+            }
+
             @if (longSynopsis()) {
             <button type="button" class="btn btn-link p-0" (click)="expanded.set(!expanded())">
                 {{ expanded() ? 'Ver menos' : 'Ver más' }}
@@ -92,5 +107,5 @@
         </aside>
     </div>
     }
-}
+    }
 </div>

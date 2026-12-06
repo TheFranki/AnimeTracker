@@ -40,6 +40,7 @@ export type AnimeDetail = {
     season: string | null;
     studios: string[];
     synopsis: string | null;
+    synopsis_es: string | null;
 };
 
 type AnimeRow = {
@@ -77,15 +78,18 @@ export class animeService {
     private catalogIds = signal<number[]>([]);
     private featuredIds = signal<number[]>([]);
     private featuredRequest = 0;
+    private recentIds = signal<number[]>([]);
+    private recentRequest = 0;
 
     readonly loading = signal(false);
     readonly error = signal('');
     readonly featuredLoading = signal(false);
     readonly featuredError = signal('');
-
     readonly page = signal(1);
     readonly knownLast = signal(1);
     readonly ended = signal(false);
+    readonly recentLoading = signal(false);
+    readonly recentError = signal('');
 
     private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '' };
     private filterKey = '';
@@ -116,6 +120,13 @@ export class animeService {
             .filter((c): c is cardContent => !!c)
             .sort((a, b) => a.title.localeCompare(b.title));
     });
+
+    readonly recent = computed(() =>
+        this.recentIds()
+            .slice(0, 20)
+            .map(id => this.toCard(id))
+            .filter((c): c is cardContent => !!c)
+    );
 
     constructor() {
         effect(() => {
@@ -224,7 +235,7 @@ export class animeService {
         this.featuredError.set('');
 
         const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
-            body: { status: 'RELEASING', page: 1 },
+            body: { status: 'RELEASING', origin: 'JP', minDuration: 10, page: 1 },
         });
         if (mine !== this.featuredRequest) return;
 
@@ -236,6 +247,27 @@ export class animeService {
         }
         this.addKnown(data.items);
         this.featuredIds.set(data.items.map(i => i.id));
+    }
+
+    async loadRecent(): Promise<void> {
+        if (this.recentIds().length || this.recentLoading()) return;
+        const mine = ++this.recentRequest;
+        this.recentLoading.set(true);
+        this.recentError.set('');
+
+        const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
+            body: { endedDays: 120, origin: 'JP', minDuration: 10, minEpisodes: 4, page: 1 },
+        });
+        if (mine !== this.recentRequest) return;
+
+        this.recentLoading.set(false);
+        if (error || !data?.items) {
+            console.error('anime-search (terminados):', error);
+            this.recentError.set('No se pudieron cargar los animes.');
+            return;
+        }
+        this.addKnown(data.items);
+        this.recentIds.set(data.items.map(i => i.id));
     }
 
     async detail(id: number): Promise<AnimeDetail | null> {
@@ -266,10 +298,15 @@ export class animeService {
     private async onUserChange(uid: string | null): Promise<void> {
         const hadCatalog = this.loadedOnce;
         const hadFeatured = this.featuredIds().length > 0 || this.featuredLoading();
+        const hadRecent = this.recentIds().length > 0 || this.recentLoading();
 
         this.featuredRequest++;
         this.featuredLoading.set(false);
         this.featuredIds.set([]);
+
+        this.recentRequest++;
+        this.recentLoading.set(false);
+        this.recentIds.set([]);
 
         this.known.set(new Map());
         this.catalogIds.set([]);
@@ -279,6 +316,7 @@ export class animeService {
         await this.loadMarks(uid);
         if (hadCatalog) await this.fetchPage(1);
         if (hadFeatured) await this.loadFeatured();
+        if (hadRecent) await this.loadRecent();
     }
 
     private async loadMarks(uid: string | null): Promise<void> {
@@ -351,4 +389,25 @@ export class animeService {
             return next;
         });
     }
+
+
+    async translateSynopsis(id: number): Promise<string | null> {
+        const { data, error } =
+            await this.auth.supabase.functions.invoke<{
+                synopsis_es?: string;
+            }>('anime-detail', {
+                body: {
+                    id,
+                    translate: true
+                },
+            });
+
+        if (error) {
+            console.error('Error traduciendo sinopsis:', error);
+            return null;
+        }
+
+        return data?.synopsis_es ?? null;
+    }
+
 }
