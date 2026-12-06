@@ -16,7 +16,7 @@ export class Landing {
 
   interactive = input(false);
 
-  titulo = 'My Anime Tracker';
+  titulo = 'Otakumi';
 
   featured = this.anime.featured;
   loading = this.anime.featuredLoading;

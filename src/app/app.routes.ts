@@ -20,58 +20,58 @@ export const routes: Routes = [
     {
         path: 'home',
         component: Home,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [guestGuard]
     },
     {
         path: 'login',
         component: Login,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [guestGuard]
     },
     {
         path: 'signup',
         component: Signup,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [guestGuard]
     },
     {
         path: 'recover',
         component: Recover,
-        title: 'My Anime Tracker'
+        title: 'Otakumi'
     },
     {
         path: 'reset-password',
         component: ResetPassword,
-        title: 'My Anime Tracker'
+        title: 'Otakumi'
     },
     {
         path: 'homelogin',
         component: Homelogin,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [authGuard]
     },
     {
         path: 'profile',
         component: Profile,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [authGuard]
     },
     {
         path: 'anime/:id',
         component: AnimeDetailPage,
-        title: 'My Anime Tracker'
+        title: 'Otakumi'
     },
     {
         path: 'u/:username',
         component: UserProfilePage,
-        title: 'My Anime Tracker',
+        title: 'Otakumi',
         canActivate: [authGuard]
     },
     {
         path: 'search-anime',
         component: SearchAnime,
-        title: 'My Anime Tracker'
+        title: 'Otakumi'
     },
     {
         path: '**',

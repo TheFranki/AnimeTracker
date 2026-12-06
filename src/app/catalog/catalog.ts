@@ -17,7 +17,7 @@ export class Catalog {
   private state = inject(CatalogFilters);
 
   interactive = input(false);
-  titulo = 'My Anime Tracker';
+  titulo = 'Otakumi';
 
   readonly formats: Array<[string, string]> = [
     ['', 'Todos los tipos'], ['TV', 'TV'], ['MOVIE', 'Película'],
