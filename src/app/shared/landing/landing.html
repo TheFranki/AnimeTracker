@@ -25,25 +25,34 @@
     <p class="text-danger text-center" role="alert">{{ error() }}</p>
     }
 
+    @if (loading() && featured().length === 0) {
+    <div class="collection-grid" aria-hidden="true">
+        @for (n of placeholders; track n) {
+        <div class="sk">
+            <div class="sk-cover"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line short"></div>
+        </div>
+        }
+    </div>
+    } @else {
     <div class="collection-grid">
         @for (card of featured(); track card.id) {
         <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggleFavorito(card.id)"
             (status)="addStatus(card.id, $event)" />
         }
     </div>
-
-    @if (loading()) {
-    <p class="status">Cargando...</p>
-    } @else if (!error() && featured().length === 0) {
+    @if (!error() && featured().length === 0) {
     <p class="status">No hay animes para mostrar.</p>
+    }
     }
 </div>
 
 <div class="container-fluid pb-4 second">
     <div class="section-head">
         <div>
-            <h2 class="section-title">Animes</h2>
-            <p class="section-sub">Finalizaron últimamente</p>
+            <h2 class="section-title">Terminados recientemente</h2>
+            <p class="section-sub">Finalizaron en los últimos 120 días</p>
         </div>
     </div>
 
@@ -51,17 +60,26 @@
     <p class="text-danger text-center" role="alert">{{ recentError() }}</p>
     }
 
+    @if (recentLoading() && recent().length === 0) {
+    <div class="collection-grid" aria-hidden="true">
+        @for (n of placeholders; track n) {
+        <div class="sk">
+            <div class="sk-cover"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line short"></div>
+        </div>
+        }
+    </div>
+    } @else {
     <div class="collection-grid">
         @for (card of recent(); track card.id) {
         <app-anime-card [card]="card" [interactive]="interactive()" (favorito)="toggleFavorito(card.id)"
             (status)="addStatus(card.id, $event)" />
         }
     </div>
-
-    @if (recentLoading()) {
-    <p class="status">Cargando...</p>
-    } @else if (!recentError() && recent().length === 0) {
+    @if (!recentError() && recent().length === 0) {
     <p class="status">No hay animes terminados recientemente.</p>
+    }
     }
 </div>
 

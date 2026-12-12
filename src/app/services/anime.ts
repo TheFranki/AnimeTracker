@@ -1,8 +1,7 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from './auth';
 
 export type status = 'Viendo' | 'Pendientes' | 'Pausa' | 'Finalizados' | 'Próximamente';
-
 export const ESTADOS: status[] = ['Viendo', 'Pendientes', 'Pausa', 'Finalizados', 'Próximamente'];
 
 export type Filters = {
@@ -68,6 +67,38 @@ type ListRow = {
 };
 
 const MAX_PAGE = 40;
+const RECENT_DAYS = 120;
+const HOME_FRESH_MS = 30 * 60 * 1000;
+const HOME_STALE_MS = 24 * 60 * 60 * 1000;
+
+type HomeKind = 'featured' | 'recent';
+
+const HOME_BODY: Record<HomeKind, Record<string, unknown>> = {
+    featured: { status: 'RELEASING', origin: 'JP', minDuration: 10, page: 1 },
+    recent: { endedDays: RECENT_DAYS, origin: 'JP', minDuration: 10, minEpisodes: 4, page: 1 },
+};
+
+const isAnimeRow = (r: any): r is AnimeRow =>
+    !!r &&
+    Number.isInteger(r.id) &&
+    typeof r.title === 'string' &&
+    typeof r.image_url === 'string' &&
+    r.image_url.startsWith('https://') &&
+    (r.year === null || Number.isInteger(r.year)) &&
+    (r.format === null || typeof r.format === 'string') &&
+    (r.status === null || typeof r.status === 'string') &&
+    Array.isArray(r.genres) &&
+    r.genres.every((g: unknown) => typeof g === 'string');
+
+const toRow = (m: AnimeRow): AnimeRow => ({
+    id: m.id,
+    title: m.title,
+    image_url: m.image_url,
+    year: m.year ?? null,
+    format: m.format ?? null,
+    status: m.status ?? null,
+    genres: m.genres ?? [],
+});
 
 @Injectable({ providedIn: 'root' })
 export class animeService {
@@ -77,24 +108,33 @@ export class animeService {
     private marks = signal<Map<number, Mark>>(new Map());
     private catalogIds = signal<number[]>([]);
     private featuredIds = signal<number[]>([]);
-    private featuredRequest = 0;
     private recentIds = signal<number[]>([]);
-    private recentRequest = 0;
 
     readonly loading = signal(false);
     readonly error = signal('');
+
     readonly featuredLoading = signal(false);
     readonly featuredError = signal('');
+    readonly recentLoading = signal(false);
+    readonly recentError = signal('');
+
+    private readonly home: Record<
+        HomeKind,
+        { ids: WritableSignal<number[]>; loading: WritableSignal<boolean>; error: WritableSignal<string>; req: number }
+    > = {
+            featured: { ids: this.featuredIds, loading: this.featuredLoading, error: this.featuredError, req: 0 },
+            recent: { ids: this.recentIds, loading: this.recentLoading, error: this.recentError, req: 0 },
+        };
+
     readonly page = signal(1);
     readonly knownLast = signal(1);
     readonly ended = signal(false);
-    readonly recentLoading = signal(false);
-    readonly recentError = signal('');
 
     private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '' };
     private filterKey = '';
     private loadedOnce = false;
     private requestId = 0;
+    private handledUid: string | null | undefined = undefined;
 
     readonly cards = computed(() =>
         this.catalogIds()
@@ -104,6 +144,14 @@ export class animeService {
 
     readonly featured = computed(() =>
         this.featuredIds()
+            .slice(0, 20)
+            .map(id => this.toCard(id))
+            .filter((c): c is cardContent => !!c)
+    );
+
+
+    readonly recent = computed(() =>
+        this.recentIds()
             .slice(0, 20)
             .map(id => this.toCard(id))
             .filter((c): c is cardContent => !!c)
@@ -120,13 +168,6 @@ export class animeService {
             .filter((c): c is cardContent => !!c)
             .sort((a, b) => a.title.localeCompare(b.title));
     });
-
-    readonly recent = computed(() =>
-        this.recentIds()
-            .slice(0, 20)
-            .map(id => this.toCard(id))
-            .filter((c): c is cardContent => !!c)
-    );
 
     constructor() {
         effect(() => {
@@ -228,46 +269,75 @@ export class animeService {
         if (!more) this.ended.set(true);
     }
 
-    async loadFeatured(): Promise<void> {
-        if (this.featuredIds().length || this.featuredLoading()) return;
-        const mine = ++this.featuredRequest;
-        this.featuredLoading.set(true);
-        this.featuredError.set('');
-
-        const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
-            body: { status: 'RELEASING', origin: 'JP', minDuration: 10, page: 1 },
-        });
-        if (mine !== this.featuredRequest) return;
-
-        this.featuredLoading.set(false);
-        if (error || !data?.items) {
-            console.error('anime-search (en emisión):', error);
-            this.featuredError.set('No se pudieron cargar los animes.');
-            return;
-        }
-        this.addKnown(data.items);
-        this.featuredIds.set(data.items.map(i => i.id));
+    loadFeatured(): Promise<void> {
+        return this.loadHomeList('featured');
     }
 
-    async loadRecent(): Promise<void> {
-        if (this.recentIds().length || this.recentLoading()) return;
-        const mine = ++this.recentRequest;
-        this.recentLoading.set(true);
-        this.recentError.set('');
+    loadRecent(): Promise<void> {
+        return this.loadHomeList('recent');
+    }
+
+    private async loadHomeList(kind: HomeKind): Promise<void> {
+        const h = this.home[kind];
+        if (h.ids().length || h.loading()) return;
+
+        const mine = ++h.req;
+        h.error.set('');
+
+        const cached = this.readCache(kind);
+        if (cached) {
+            this.addKnown(cached.rows);
+            h.ids.set(cached.rows.map(r => r.id));
+            if (cached.age < HOME_FRESH_MS) return;
+        } else {
+            h.loading.set(true);
+        }
 
         const { data, error } = await this.auth.supabase.functions.invoke<SearchResult>('anime-search', {
-            body: { endedDays: 120, origin: 'JP', minDuration: 10, minEpisodes: 4, page: 1 },
+            body: HOME_BODY[kind],
         });
-        if (mine !== this.recentRequest) return;
+        if (mine !== h.req) return;
 
-        this.recentLoading.set(false);
+        h.loading.set(false);
         if (error || !data?.items) {
-            console.error('anime-search (terminados):', error);
-            this.recentError.set('No se pudieron cargar los animes.');
+            console.error(`anime-search (${kind}):`, error);
+            if (!cached) h.error.set('No se pudieron cargar los animes.');
             return;
         }
-        this.addKnown(data.items);
-        this.recentIds.set(data.items.map(i => i.id));
+
+        const rows = data.items.map(toRow);
+        this.addKnown(rows);
+        h.ids.set(rows.map(r => r.id));
+        this.writeCache(kind, rows);
+    }
+
+    private cacheKey(kind: HomeKind): string {
+        return `anime-home:${kind}:${this.auth.userId() ?? 'guest'}`;
+    }
+
+    private readCache(kind: HomeKind): { rows: AnimeRow[]; age: number } | null {
+        try {
+            const raw = JSON.parse(localStorage.getItem(this.cacheKey(kind)) ?? 'null');
+            if (!raw || typeof raw.savedAt !== 'number' || !Array.isArray(raw.items)) return null;
+            const age = Date.now() - raw.savedAt;
+            if (age < 0 || age > HOME_STALE_MS) return null;
+            const rows: AnimeRow[] = raw.items.filter(isAnimeRow);
+            return rows.length ? { rows, age } : null;
+        } catch {
+            return null;
+        }
+    }
+
+    private writeCache(kind: HomeKind, rows: AnimeRow[]): void {
+        try {
+            localStorage.setItem(this.cacheKey(kind), JSON.stringify({ savedAt: Date.now(), items: rows }));
+        } catch { }
+    }
+
+    private clearHomeCache(): void {
+        try {
+            (['featured', 'recent'] as HomeKind[]).forEach(k => localStorage.removeItem(this.cacheKey(k)));
+        } catch { }
     }
 
     async detail(id: number): Promise<AnimeDetail | null> {
@@ -291,22 +361,46 @@ export class animeService {
         return data;
     }
 
-    reload(): Promise<void> {
-        return this.onUserChange(this.auth.userId());
+    async translateSynopsis(id: number): Promise<string | null> {
+        const { data, error } = await this.auth.supabase.functions.invoke<{ synopsis_es: string | null }>(
+            'anime-detail',
+            { body: { id, translate: true } }
+        );
+        if (error) {
+            console.error('anime-detail (traducción):', error);
+            return null;
+        }
+        return data?.synopsis_es ?? null;
+    }
+
+    async reload(): Promise<void> {
+        this.clearHomeCache();
+        await this.resetFor(this.auth.userId());
     }
 
     private async onUserChange(uid: string | null): Promise<void> {
+        const first = this.handledUid === undefined;
+        if (!first && uid === this.handledUid) return;
+        this.handledUid = uid;
+
+        if (first) {
+            await this.loadMarks(uid);
+            return;
+        }
+        await this.resetFor(uid);
+    }
+
+    private async resetFor(uid: string | null): Promise<void> {
         const hadCatalog = this.loadedOnce;
         const hadFeatured = this.featuredIds().length > 0 || this.featuredLoading();
         const hadRecent = this.recentIds().length > 0 || this.recentLoading();
 
-        this.featuredRequest++;
-        this.featuredLoading.set(false);
-        this.featuredIds.set([]);
-
-        this.recentRequest++;
-        this.recentLoading.set(false);
-        this.recentIds.set([]);
+        for (const kind of ['featured', 'recent'] as HomeKind[]) {
+            const h = this.home[kind];
+            h.req++;
+            h.loading.set(false);
+            h.ids.set([]);
+        }
 
         this.known.set(new Map());
         this.catalogIds.set([]);
@@ -367,7 +461,7 @@ export class animeService {
         if (!uid) return;
 
         const prev = this.marks().get(id);
-        this.setMark(id, next);   // se ve al instante; se revierte si falla
+        this.setMark(id, next);
 
         const { error } = await this.auth.supabase.from('user_anime').upsert(
             { user_id: uid, anime_id: id, ...next, updated_at: new Date().toISOString() },
@@ -389,25 +483,4 @@ export class animeService {
             return next;
         });
     }
-
-
-    async translateSynopsis(id: number): Promise<string | null> {
-        const { data, error } =
-            await this.auth.supabase.functions.invoke<{
-                synopsis_es?: string;
-            }>('anime-detail', {
-                body: {
-                    id,
-                    translate: true
-                },
-            });
-
-        if (error) {
-            console.error('Error traduciendo sinopsis:', error);
-            return null;
-        }
-
-        return data?.synopsis_es ?? null;
-    }
-
 }

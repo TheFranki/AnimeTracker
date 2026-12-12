@@ -26,6 +26,8 @@ export class Landing {
   recentLoading = this.anime.recentLoading;
   recentError = this.anime.recentError;
 
+  readonly placeholders = Array.from({ length: 10 }, (_, i) => i);
+
   constructor() {
     void this.anime.loadFeatured();
     void this.anime.loadRecent();

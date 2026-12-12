@@ -38,3 +38,43 @@
 .second {
   margin-top: 16px;
 }
+
+.sk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-cover,
+.sk-line {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #2b3035 25%, #343a40 37%, #2b3035 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.sk-cover {
+  aspect-ratio: 2 / 3;
+}
+
+.sk-line {
+  width: 85%;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.sk-line.short {
+  width: 45%;
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-cover,
+  .sk-line {
+    animation: none;
+  }
+}
