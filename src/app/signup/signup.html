@@ -32,8 +32,14 @@
 
             <div class="mb-3">
                 <h6>Correo Electrónico</h6>
-                <input type="email" class="form-control" name="email" placeholder="correo@ejemplo.com"
-                    [(ngModel)]="email" required autocomplete="email">
+                <input type="email" class="form-control" name="email" placeholder="correo@gmail.com"
+                    [(ngModel)]="email" required autocomplete="email" inputmode="email"
+                    [class.is-invalid]="email && !emailOk">
+                @if (email && !emailOk) {
+                <div class="invalid-feedback d-block">Usa un correo de Gmail (termina en @gmail.com).</div>
+                } @else {
+                <!--<div class="form-text">Solo se aceptan correos de Gmail.</div>-->
+                }
             </div>
 
             <div class="mb-3">
@@ -75,7 +81,7 @@
             }
 
             <button type="submit" class="btn btn-primary w-100"
-                [disabled]="!f.valid || !passwordValid || password !== confirmPassword || loading()">
+                [disabled]="!f.valid || !emailOk || !passwordValid || password !== confirmPassword || loading()">
                 {{ loading() ? 'Creando cuenta...' : 'Registrarse' }}
             </button>
 

@@ -5,7 +5,7 @@ import { AuthService } from '../services/auth';
 import { passwordChecks } from '../services/password-rules';
 
 const MIN_AGE = 13;
-
+const GMAIL = /^[a-z0-9.]+@gmail\.com$/i;
 const SYMBOLS = /[!@#$%^&*()_+\-=[\]{};':"\\|<>?,.\/`~]/;
 
 @Component({
@@ -70,8 +70,14 @@ export class Signup {
       this.error.set('La fecha no es válida (usa DD/MM/AAAA).');
       return;
     }
+
     if (!this.isOldEnough(birth)) {
       this.error.set(`Debes tener al menos ${MIN_AGE} años para registrarte.`);
+      return;
+    }
+
+    if (!this.emailOk) {
+      this.error.set('Usa un correo de Gmail (termina en @gmail.com).');
       return;
     }
 
@@ -84,7 +90,7 @@ export class Signup {
         return;
       }
 
-      const { data, error } = await this.auth.signUp(this.email.trim(), this.password, username, birth);
+      const { data, error } = await this.auth.signUp(this.email.trim().toLowerCase(), this.password, username, birth);
       if (error) {
         this.error.set(this.message(error.code));
         return;
@@ -129,18 +135,24 @@ export class Signup {
       case 'over_email_send_rate_limit':
         return 'Se enviaron muchos correos. Espera un momento e inténtalo de nuevo.';
       case 'user_already_exists':
+        return 'Nombre de usuario en uso. Elija otro nombre de usuario.'
       case 'email_exists':
         return 'Ese correo ya está registrado.';
+      case 'unexpected_failure':
+        return 'No se pudo crear la cuenta. Revisa que el correo sea de Gmail y que la fecha sea válida.';
       default:
-        return 'No se pudo crear la cuenta. Revisa los datos; puede que el usuario o el correo ya existan.';
+        return 'No se pudo crear la cuenta. Revisa los datos, puede que el usuario o el correo ya existan.';
     }
   }
 
   get checks() {
-  return passwordChecks(this.password);
-}
+    return passwordChecks(this.password);
+  }
 
-get passwordValid(): boolean {
-  return this.checks.every(c => c.ok);
-}
+  get passwordValid(): boolean {
+    return this.checks.every(c => c.ok);
+  }
+  get emailOk(): boolean {
+    return GMAIL.test(this.email.trim());
+  }
 }
