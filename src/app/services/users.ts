@@ -29,6 +29,15 @@ type ListRow = {
     estado: status | null;
 };
 
+export type DirectoryUser = {
+    username: string;
+    avatar_url: string | null;
+    bio: string;
+    created_at: string;
+};
+
+export type DirectoryPage = { users: DirectoryUser[]; total: number };
+
 @Injectable({ providedIn: 'root' })
 
 export class UsersService {
@@ -77,5 +86,22 @@ export class UsersService {
             airing: r.airing,
             genres: r.genres ?? [],
         }));
+    }
+
+    async directory(query: string, sort: 'az' | 'new', page: number): Promise<DirectoryPage | null> {
+        const { data, error } = await this.auth.supabase.rpc('list_users', {
+            p_query: query.trim(),
+            p_sort: sort,
+            p_page: page,
+        });
+        if (error) {
+            console.error('list_users:', error);
+            return null;
+        }
+        const rows = (data as Array<DirectoryUser & { total: number }> | null) ?? [];
+        return {
+            users: rows.map(({ total: _t, ...user }) => user),
+            total: Number(rows[0]?.total ?? 0),
+        };
     }
 }

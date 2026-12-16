@@ -10,6 +10,7 @@ import { authGuard, guestGuard } from './services/auth.guard';
 import { UserProfilePage } from './user-profile/user-profile';
 import { SearchAnime } from './search-anime/search-anime';
 import { ResetPassword } from './reset-password/reset-password';
+import { UsersPage } from './users-page/users-page';
 
 export const routes: Routes = [
     {
@@ -55,6 +56,12 @@ export const routes: Routes = [
         path: 'profile',
         component: Profile,
         title: 'Otakumi',
+        canActivate: [authGuard]
+    },
+    {
+        path: 'usuarios',
+        title: 'Otakumi',
+        component: UsersPage,
         canActivate: [authGuard]
     },
     {

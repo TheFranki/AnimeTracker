@@ -24,9 +24,11 @@
     </li>
     }
     }
+    <li class="all"><a routerLink="/usuarios" (click)="open.set(false)">Ver todos los usuarios →</a></li>
 </ul>
-} @else if (recent().length) {
+} @else {
 <ul class="results">
+    @if (recent().length) {
     <li class="head">
         <span>Recientes</span>
         <button type="button" class="link" (click)="clearRecent($event)">Borrar todo</button>
@@ -45,6 +47,8 @@
             (click)="removeRecent(u.username, $event)">×</button>
     </li>
     }
+    }
+    <li class="all"><a routerLink="/usuarios" (click)="open.set(false)">Ver todos los usuarios →</a></li>
 </ul>
 }
 }

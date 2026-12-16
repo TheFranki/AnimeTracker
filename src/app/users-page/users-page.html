@@ -1,0 +1,54 @@
+<div class="container-fluid py-4">
+    <header class="app-header">
+        <h2 class="header-left">Usuarios</h2>
+        <div class="header-right">
+            <button class="btn btn-primary header-btn" type="button" routerLink="/profile">Mi perfil</button>
+            <button class="btn btn-primary header-btn" type="button" routerLink="/homelogin">Inicio</button>
+        </div>
+    </header>
+    <hr>
+</div>
+
+<div class="container-fluid pb-4">
+    <div class="toolbar">
+        <input type="search" class="form-control" placeholder="Filtrar por nombre..."
+            aria-label="Filtrar usuarios por nombre" autocomplete="off" [value]="query()"
+            (input)="onQuery($any($event.target).value)">
+        <select class="form-select" aria-label="Ordenar usuarios" (change)="onSort($any($event.target).value)">
+            <option value="az" [selected]="sort() === 'az'">Nombre A-Z</option>
+            <option value="new" [selected]="sort() === 'new'">Más recientes</option>
+        </select>
+    </div>
+
+    @if (error()) {
+    <p class="text-danger text-center" role="alert">{{ error() }}</p>
+    } @else if (!loading() || list().length) {
+    <p class="count">{{ total() }} {{ total() === 1 ? 'usuario' : 'usuarios' }}</p>
+    }
+
+    <div class="user-grid" [class.busy]="loading()">
+        @for (u of list(); track u.username) {
+        <a class="user-card" [routerLink]="['/u', u.username]" (click)="open(u)">
+            @if (u.avatar_url) {
+            <img class="avatar" [src]="u.avatar_url" alt="" loading="lazy" decoding="async">
+            } @else {
+            <span class="avatar">{{ initial(u.username) }}</span>
+            }
+            <span class="name">{{ u.username }}</span>
+            <p class="bio">{{ u.bio }}</p>
+            <span class="since">Miembro desde {{ since(u.created_at) }}</span>
+        </a>
+        }
+    </div>
+
+    @if (loading() && !list().length) {
+    <p class="status">Cargando...</p>
+    } @else if (!loading() && !error() && !list().length) {
+    <p class="status">{{ query().trim() ? 'No hay usuarios con ese nombre.' : 'Todavía no hay otros usuarios.' }}</p>
+    }
+
+    @if (lastPage() > 1) {
+    <app-pagination [page]="page()" [known]="lastPage()" [ended]="true" [disabled]="loading()"
+        (go)="go($event)" />
+    }
+</div>
