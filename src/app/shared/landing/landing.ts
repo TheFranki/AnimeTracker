@@ -19,6 +19,11 @@ export class Landing {
   titulo = 'Otakumi';
 
   featured = this.anime.featured;
+  featuredHasMore = this.anime.featuredHasMore;
+  featuredMoreLoading = this.anime.featuredMoreLoading;
+  recentHasMore = this.anime.recentHasMore;
+  recentMoreLoading = this.anime.recentMoreLoading;
+
   loading = this.anime.featuredLoading;
   error = this.anime.featuredError;
 
@@ -39,5 +44,13 @@ export class Landing {
 
   addStatus(id: number, estado: status | null): void {
     void this.anime.setStatus(id, estado);
+  }
+
+  moreFeatured(): void {
+    void this.anime.loadMoreFeatured();
+  }
+
+  moreRecent(): void {
+    void this.anime.loadMoreRecent();
   }
 }

@@ -22,7 +22,7 @@
 </section>
 
 <div class="profile-info">
-    <h3 class="username">{{ name() }}</h3>
+    <h3 class="username" [attr.data-secret-tap]="secretTap() ? '' : null">{{ name() }}</h3>
     @if (bio()) {
     <p class="bio">{{ bio() }}</p>
     }

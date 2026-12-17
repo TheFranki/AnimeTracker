@@ -42,6 +42,15 @@
             (status)="addStatus(card.id, $event)" />
         }
     </div>
+
+    @if (featuredHasMore()) {
+    <div class="more">
+        <button type="button" class="btn btn-outline-light" [disabled]="featuredMoreLoading()" (click)="moreFeatured()">
+            {{ featuredMoreLoading() ? 'Cargando...' : 'Mostrar más' }}
+        </button>
+    </div>
+    }
+
     @if (!error() && featured().length === 0) {
     <p class="status">No hay animes para mostrar.</p>
     }

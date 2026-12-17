@@ -111,7 +111,9 @@ Deno.serve(async (req) => {
     const fromIds = async (ids: number[], hasNext: boolean) => {
       const { data } = await sb.from('anime').select(COLS).in('id', ids);
       const byId = new Map((data as Row[] | null ?? []).map((r) => [r.id, r]));
-      const items = ids.map((id) => byId.get(id)).filter((r): r is Row => !!r);
+      const items = ids
+        .map((id) => byId.get(id))
+        .filter((r): r is Row => !!r && (adult || (!r.is_adult && !r.genres.includes('Hentai'))));
       return { items, hasNext };
     };
 

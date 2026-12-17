@@ -1,12 +1,17 @@
 <div class="container-fluid py-4">
     <header class="app-header">
-        <h2 class="header-left">{{titulo}}</h2>
+        <h2 class="header-left">{{ titulo }}</h2>
+
         <div class="header-center">
             <app-user-search />
         </div>
+
         <div class="header-right">
-            <button class="btn btn-primary header-btn" [routerLink]="['/homelogin']">Regresar</button>
-            <button class="btn btn-primary header-btn icon-btn" type="button" (click)="loguout()"
+            <button class="btn btn-primary header-btn" [routerLink]="['/homelogin']">
+                Regresar
+            </button>
+
+            <button class="btn btn-primary header-btn icon-btn" type="button" (click)="confirmLogout.set(true)"
                 aria-label="Cerrar sesión" title="Cerrar sesión">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -17,10 +22,12 @@
             </button>
         </div>
     </header>
+
     <hr>
-<br>
+
     <app-profile-card [banner]="bannerUrl()" [avatar]="avatarUrl()" [name]="userName()" [bio]="bio()" [since]="since()"
         [notice]="isPublic() ? '' : 'Perfil privado: solo tú puedes verlo'">
+
         <button class="btn btn-primary banner-edit-btn" type="button" (click)="avatarEdit()">
             Editar Perfil
         </button>
@@ -31,26 +38,28 @@
         (changeStatus)="addStatus($event.id, $event.estado)" />
 </div>
 
-
 @if (edit()) {
 <div class="editor-backdrop" (click)="cancell()">
     <div class="editor-panel" role="dialog" aria-modal="true" aria-label="Editar perfil"
         (click)="$event.stopPropagation()">
+
         <h4 class="mb-3">Editar perfil</h4>
 
         <h6>Banner</h6>
 
         <div class="preview-banner">
             @if (sketchBanner()) {
-            <img [src]="sketchBanner()" alt="vista previa del banner">
+            <img [src]="sketchBanner()" alt="Vista previa del banner">
             }
         </div>
+
         <div class="d-flex justify-content-between gap-2 mb-3">
             <label class="btn btn-primary btn-sm mb-0">
                 Cambiar banner
                 <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
                     (change)="onFileSelected($event, 'banner')">
             </label>
+
             <button class="btn btn-outline-secondary btn-sm" type="button" [disabled]="!sketchBanner()"
                 (click)="remove('banner')">
                 Quitar
@@ -58,17 +67,20 @@
         </div>
 
         <h6>Foto de perfil</h6>
+
         <div class="preview-avatar">
             @if (sketchAvatar()) {
-            <img [src]="sketchAvatar()" alt="vista previa de la foto">
+            <img [src]="sketchAvatar()" alt="Vista previa de la foto">
             }
         </div>
+
         <div class="d-flex justify-content-between gap-2 mb-3">
             <label class="btn btn-primary btn-sm mb-0">
                 Cambiar foto
                 <input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif"
                     (change)="onFileSelected($event, 'avatar')">
             </label>
+
             <button class="btn btn-outline-secondary btn-sm" type="button" [disabled]="!sketchAvatar()"
                 (click)="remove('avatar')">
                 Quitar
@@ -76,46 +88,69 @@
         </div>
 
         <h6>Nombre de usuario</h6>
+
         <input #nameInput type="text" class="form-control mb-3" [value]="sketchName()" [maxLength]="maxName"
             placeholder="Nombre de usuario" (input)="sketchName.set(nameInput.value)">
 
         <h6>Biografía</h6>
+
         <textarea #bioInput class="form-control mb-1" rows="3" [value]="sketchBio()" [maxLength]="maxBio"
-            placeholder="Escribe tu biografía" (input)="sketchBio.set(bioInput.value)"></textarea>
-        <div class="text-end small text-secondary mb-3">{{ sketchBio().length }}/{{ maxBio }}</div>
+            placeholder="Escribe tu biografía" (input)="sketchBio.set(bioInput.value)">
+            </textarea>
+
+        <div class="text-end small text-secondary mb-3">
+            {{ sketchBio().length }}/{{ maxBio }}
+        </div>
 
         @if (adultAllowed()) {
         <div class="form-check form-switch mb-3">
             <input #adultInput class="form-check-input" type="checkbox" role="switch" id="adult"
                 [checked]="sketchAdult()" (change)="sketchAdult.set(adultInput.checked)">
-            <label class="form-check-label" for="adult">Mostrar contenido +18</label>
+
+            <label class="form-check-label" for="adult">
+                Mostrar contenido +18
+            </label>
         </div>
         }
 
         <div class="mb-3">
             <h6>Privacidad</h6>
+
             <div class="form-check form-switch">
                 <input #publicInput class="form-check-input" type="checkbox" role="switch" id="public"
                     [checked]="sketchPublic()" (change)="sketchPublic.set(publicInput.checked)">
+
                 <label class="form-check-label" for="public">
                     {{ sketchPublic() ? 'Perfil público' : 'Perfil privado' }}
                 </label>
             </div>
+
             <div class="form-text">
                 {{ sketchPublic()
                 ? 'Otros usuarios pueden encontrarte y ver tu colección.'
                 : 'Nadie podrá encontrarte ni ver tu colección.' }}
             </div>
         </div>
+
         @if (error()) {
         <div class="text-danger mb-3">{{ error() }}</div>
         }
+
         <div class="d-flex justify-content-end gap-2">
-            <button class="btn btn-secondary" type="button" (click)="cancell()">Cancelar</button>
+            <button class="btn btn-secondary" type="button" (click)="cancell()">
+                Cancelar
+            </button>
+
             <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving()">
                 {{ saving() ? 'Guardando...' : 'Guardar' }}
             </button>
         </div>
     </div>
 </div>
+}
+
+@if (confirmLogout()) {
+<app-confirm-dialog heading="¿Quieres cerrar sesión?" message="Tendrás que iniciar sesión de nuevo."
+    confirmLabel="Cerrar sesión" cancelLabel="Cancelar" checkLabel="Cerrar sesión también en otros dispositivos"
+    (confirmed)="loguout($event)" (cancelled)="confirmLogout.set(false)" />
 }

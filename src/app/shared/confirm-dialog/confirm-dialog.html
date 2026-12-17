@@ -1,0 +1,33 @@
+<div class="backdrop" (click)="dismissible() && cancel()">
+
+    <div class="panel" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-text"
+        (click)="$event.stopPropagation()">
+
+        <h4 id="dlg-title">{{ heading() }}</h4>
+
+        @if (message()) {
+        <p id="dlg-text">{{ message() }}</p>
+        }
+
+        @if (checkLabel()) {
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="dlg-check" [checked]="checked()"
+                (change)="checked.set($any($event.target).checked)">
+
+            <label class="form-check-label" for="dlg-check">
+                {{ checkLabel() }}
+            </label>
+        </div>
+        }
+
+        <div class="actions">
+            <button #cancelBtn type="button" class="btn btn-secondary" (click)="cancel()">
+                {{ cancelLabel() }}
+            </button>
+
+            <button #confirmBtn type="button" class="btn btn-primary" (click)="confirm()">
+                {{ confirmLabel() }}
+            </button>
+        </div>
+    </div>
+</div>

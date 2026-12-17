@@ -162,4 +162,21 @@ export class ProfileService {
     const i = url.indexOf(`/${BUCKET}/`);
     return i < 0 ? null : decodeURIComponent(url.slice(i + BUCKET.length + 2).split('?')[0]);
   }
+
+  async setAdult(value: boolean): Promise<boolean | null> {
+    const uid = this.auth.userId();
+    if (!uid || !this.adultAllowed()) return null;
+
+    const { error } = await this.auth.supabase
+      .from('profiles')
+      .update({ show_adult: value })
+      .eq('id', uid);
+
+    if (error) {
+      console.error('profiles show_adult:', error);
+      return null;
+    }
+    this.showAdult.set(value);
+    return value;
+  }
 }

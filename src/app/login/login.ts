@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
 import { AuthService, SignInError } from '../services/auth';
 
@@ -17,6 +17,8 @@ export class Login {
   error = signal('');
 
   showPassword = false;
+
+  expired = inject(ActivatedRoute).snapshot.queryParamMap.get('expired');
 
   async login(form: NgForm): Promise<void> {
     const { email, password } = form.value;

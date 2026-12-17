@@ -1,6 +1,8 @@
+
 import { Injectable, computed, signal } from '@angular/core';
 import { createClient, Session } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
+import { clearActivity, markActivity } from './activity';
 
 export type SignInError = { code: string; retryAfter?: number; remaining?: number };
 
@@ -16,15 +18,23 @@ export class AuthService {
     this.ready = this.supabase.auth.getSession().then(({ data }) => {
       this.session.set(data.session);
     });
+
     this.supabase.auth.onAuthStateChange((event, session) => {
       this.session.set(session);
+
       if (event === 'PASSWORD_RECOVERY') this.recovery.set(true);
-      if (event === 'SIGNED_OUT') this.recovery.set(false);
+      if (event === 'SIGNED_OUT') {
+        this.recovery.set(false);
+        clearActivity();
+      }
     });
   }
 
   async usernameAvailable(username: string): Promise<boolean> {
-    const { data, error } = await this.supabase.rpc('username_available', { p_username: username });
+    const { data, error } = await this.supabase.rpc('username_available', {
+      p_username: username,
+    });
+
     return error ? true : data === true;
   }
 
@@ -37,7 +47,12 @@ export class AuthService {
         emailRedirectTo: window.location.origin,
       },
     });
-    if (res.data.session) this.session.set(res.data.session);
+
+    if (res.data.session) {
+      this.session.set(res.data.session);
+      markActivity();
+    }
+
     return res;
   }
 
@@ -48,6 +63,7 @@ export class AuthService {
 
     if (error) {
       const body = await (error as any).context?.json?.().catch(() => null);
+
       return {
         error: {
           code: body?.error ?? 'unknown',
@@ -61,22 +77,32 @@ export class AuthService {
       access_token: data.access_token,
       refresh_token: data.refresh_token,
     });
+
     if (setError || !s.session) return { error: { code: 'unknown' } };
 
     this.session.set(s.session);
+    markActivity();
+
     return { error: null };
   }
 
-  async signOut() {
-    const res = await this.supabase.auth.signOut();
+  async signOut(everywhere = false) {
+    const res = await this.supabase.auth.signOut({
+      scope: everywhere ? 'global' : 'local',
+    });
+
     this.session.set(null);
+    clearActivity();
+
     return res;
   }
 
   async signOutEverywhere() {
     await this.supabase.auth.signOut({ scope: 'global' });
+
     this.session.set(null);
     this.recovery.set(false);
+    clearActivity();
   }
 
   requestPasswordReset(email: string) {

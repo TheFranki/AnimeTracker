@@ -5,6 +5,7 @@ import { GENRE_LABEL } from '../services/anime-labels';
 import { CatalogFilters } from '../services/catalog-filters';
 import { AnimeCard } from '../services/anime-card/anime-card';
 import { Pagination } from '../shared/pagination/pagination';
+import { ProfileService } from '../services/profile';
 
 @Component({
   selector: 'app-catalog',
@@ -15,6 +16,10 @@ import { Pagination } from '../shared/pagination/pagination';
 export class Catalog {
   private anime = inject(animeService);
   private state = inject(CatalogFilters);
+
+  private profile = inject(ProfileService);
+  showAdult = this.profile.showAdult;
+  adult = this.state.adult;
 
   interactive = input(false);
   titulo = 'Otakumi';
@@ -66,6 +71,7 @@ export class Catalog {
         year: this.year(),
         airing: this.airing(),
         sort: this.sort(),
+        adult: this.showAdult() ? this.adult() : '',
       };
       const delay = this.first ? 0 : 400;
       this.first = false;

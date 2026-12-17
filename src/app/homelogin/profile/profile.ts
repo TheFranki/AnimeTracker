@@ -6,6 +6,7 @@ import { ProfileService } from '../../services/profile';
 import { Collection } from '../../shared/collection/collection';
 import { ProfileCard } from '../../shared/profile-card/profile-card';
 import { UserSearch } from '../../shared/user-search/user-search';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 
 type Tipe = 'banner' | 'avatar';
 const maxSize = 5 * 1024 * 1024;
@@ -14,7 +15,7 @@ const maxName = 20;
 const maxBio = 250;
 
 @Component({
-  imports: [RouterLink, Collection, ProfileCard, UserSearch],
+  imports: [RouterLink, Collection, ProfileCard, UserSearch, ConfirmDialog],
   selector: 'app-profile',
   styleUrl: './profile.css',
   templateUrl: './profile.html',
@@ -44,13 +45,14 @@ export class Profile {
   sketchAdult = signal(false);
   sketchPublic = signal(true);
   isPublic = this.profile.isPublic;
+  confirmLogout = signal(false);
 
   since = computed(() => {
-  const iso = this.profile.createdAt();
-  if (!iso) return '';
-  const date = new Date(iso).toLocaleDateString('es', { month: 'long', year: 'numeric' });
-  return `Miembro desde ${date}`;
-});
+    const iso = this.profile.createdAt();
+    if (!iso) return '';
+    const date = new Date(iso).toLocaleDateString('es', { month: 'long', year: 'numeric' });
+    return `Miembro desde ${date}`;
+  });
 
   error = signal('');
 
@@ -82,33 +84,56 @@ export class Profile {
     this.edit.set(false);
   }
 
+
   async save(): Promise<void> {
     const name = this.sketchName().trim();
+
     if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) {
       this.error.set('El nombre debe tener de 3 a 20 caracteres.');
       return;
     }
 
-    const adultBefore = this.profile.showAdult();
-    this.saving.set(true);
-    const err = await this.profile.update({
-      name,
-      bio: this.sketchBio().trim(),
-      bannerFile: this.bannerFile,
-      removeBanner: this.sketchBanner() === null,
-      avatarFile: this.avatarFile,
-      removeAvatar: this.sketchAvatar() === null,
-      showAdult: this.sketchAdult(),
-      isPublic: this.sketchPublic(),
-    });
-    this.saving.set(false);
-    if (err) {
-      this.error.set(err);
+    if (this.sketchBio().length > maxBio) {
+      this.error.set('La biografía no puede superar los 250 caracteres.');
       return;
     }
-    if (this.profile.showAdult() !== adultBefore) await this.anime.reload();
-    this.edit.set(false);
+
+    const adultBefore = this.profile.showAdult();
+
+    this.saving.set(true);
+    this.error.set('');
+
+    try {
+      const err = await this.profile.update({
+        name,
+        bio: this.sketchBio().trim(),
+        bannerFile: this.bannerFile,
+        removeBanner: this.sketchBanner() === null,
+        avatarFile: this.avatarFile,
+        removeAvatar: this.sketchAvatar() === null,
+        showAdult: this.sketchAdult(),
+        isPublic: this.sketchPublic(),
+      });
+
+      if (err) {
+        this.error.set(err);
+        return;
+      }
+
+      if (this.profile.showAdult() !== adultBefore) {
+        await this.anime.reload();
+      }
+
+      this.edit.set(false);
+
+    } catch (error) {
+      console.error('Error al guardar perfil:', error);
+      this.error.set('Ocurrió un error al guardar los cambios.');
+    } finally {
+      this.saving.set(false);
+    }
   }
+
 
   remove(tipe: Tipe): void {
     if (tipe === 'banner') {
@@ -153,8 +178,9 @@ export class Profile {
     });
   }
 
-  async loguout(): Promise<void> {
-    await this.auth.signOut();
+  async loguout(everywhere: boolean): Promise<void> {
+    this.confirmLogout.set(false);
+    await this.auth.signOut(everywhere);
     await this.router.navigate(['/home']);
   }
 }

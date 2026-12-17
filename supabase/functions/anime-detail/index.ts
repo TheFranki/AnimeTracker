@@ -30,12 +30,16 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS, 'Content-Type': 'application/json' },
   });
 
+
 const isAdultAge = (birth?: string | null): boolean => {
   if (!birth) return false;
   const limit = new Date();
   limit.setUTCFullYear(limit.getUTCFullYear() - 18);
   return new Date(`${birth}T00:00:00Z`) <= limit;
 };
+
+const blocked = (r: any) => !!r && (r.is_adult || (r.genres ?? []).includes('Hentai'));
+
 
 const clean = (s?: string | null) =>
   (s ?? '')
@@ -78,7 +82,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: row } = await sb.from('anime').select(COLS).eq('id', id).maybeSingle();
-    if (row?.is_adult && !adult) return json({ error: 'not_found' }, 404);
+    if (blocked(row) && !adult) return json({ error: 'not_found' }, 404);
 
     let result: any = row;
     const fresh = !!row?.detail_at && Date.now() - new Date(row.detail_at).getTime() < TTL_MS;
@@ -127,7 +131,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!result || (result.is_adult && !adult)) return json({ error: 'not_found' }, 404);
+    if (!result || (blocked(result) && !adult)) return json({ error: 'not_found' }, 404);
 
     const { is_adult: _a, detail_at: _d, ...pub } = result;
     return json(pub);

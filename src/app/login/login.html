@@ -49,3 +49,9 @@
         </div>
     </div>
 </div>
+
+@if (expired === 'idle') {
+<div class="alert alert-warning" role="status">Tu sesión se cerró por inactividad.</div>
+} @else if (expired === 'age') {
+<div class="alert alert-warning" role="status">Tu sesión venció. Inicia sesión de nuevo.</div>
+}
