@@ -104,7 +104,6 @@ export class ProfileService {
       return 'Tu sesión expiró. Inicia sesión de nuevo.';
     }
 
-    // Limpiar y validar nombre y biografía
     const name = cleanText(u.name);
     const bio = cleanText(u.bio);
 
@@ -129,7 +128,6 @@ export class ProfileService {
     ): Promise<string | null> => {
 
       if (file) {
-        // Validar tipo de archivo
         if (!EXT[file.type]) {
           throw new Error('Formato de imagen no permitido.');
         }
@@ -219,7 +217,6 @@ export class ProfileService {
         );
       }
 
-      // Actualizar señales locales
       this.name.set(name);
       this.bio.set(bio);
       this.banner.set(banner);
@@ -227,7 +224,6 @@ export class ProfileService {
       this.showAdult.set(showAdult);
       this.isPublic.set(u.isPublic);
 
-      // Eliminar archivos antiguos
       const old = obsolete
         .map(url => this.pathOf(url))
         .filter((p): p is string => !!p);
@@ -243,7 +239,6 @@ export class ProfileService {
       return null;
 
     } catch (e) {
-      // Limpiar archivos subidos si el guardado falla
       if (uploaded.length) {
         const { error: cleanupError } = await storage.remove(uploaded);
 

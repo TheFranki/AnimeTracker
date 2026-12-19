@@ -1,4 +1,3 @@
-// homelogin.ts
 import { Component } from '@angular/core';
 import { Landing } from '../shared/landing/landing';
 import { ProfileLink } from '../shared/profile-link/profile-link';

@@ -1,4 +1,3 @@
-// search-anime.ts
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Catalog } from '../catalog/catalog';
