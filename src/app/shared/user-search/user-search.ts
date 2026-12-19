@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, inject, signal } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { RecentUsers } from '../../services/recent-users';
 import { UserHit, UsersService } from '../../services/users';
+import { cleanSearch } from '../../services/text-guard';
 
 @Component({
   selector: 'app-user-search',
@@ -28,7 +29,7 @@ export class UserSearch {
     this.query.set(value);
     clearTimeout(this.timer);
 
-    const q = value.trim();
+    const q = cleanSearch(value);
     if (q.length < 2) {
       this.requestId++;
       this.results.set([]);

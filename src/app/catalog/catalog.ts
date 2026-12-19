@@ -6,6 +6,7 @@ import { CatalogFilters } from '../services/catalog-filters';
 import { AnimeCard } from '../services/anime-card/anime-card';
 import { Pagination } from '../shared/pagination/pagination';
 import { ProfileService } from '../services/profile';
+import { cleanSearch } from '../services/text-guard';
 
 @Component({
   selector: 'app-catalog',
@@ -65,7 +66,7 @@ export class Catalog {
   constructor() {
     effect(onCleanup => {
       const f: Filters = {
-        search: this.search().trim(),
+        search: cleanSearch(this.search()),
         format: this.format(),
         genre: this.genre(),
         year: this.year(),
