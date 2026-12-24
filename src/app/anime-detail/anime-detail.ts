@@ -16,7 +16,9 @@ export class AnimeDetailPage {
   private auth = inject(AuthService);
   private title = inject(Title);
   readonly anime = inject(animeService);
-
+  readonly skChips = [0, 1, 2];
+  readonly skLines = [0, 1, 2, 3, 4];
+  readonly skFacts = [0, 1, 2, 3, 4];
   readonly estados: status[] = ESTADOS;
 
   detail = signal<AnimeDetail | null>(null);

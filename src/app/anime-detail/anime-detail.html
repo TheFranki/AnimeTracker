@@ -12,7 +12,44 @@
 
 <div class="container-fluid pb-5">
     @if (loading()) {
-    <p class="text-secondary">Cargando...</p>
+    <div aria-busy="true">
+        <p class="visually-hidden" role="status">Cargando...</p>
+
+        <section class="hero sk-hero" aria-hidden="true">
+            <div class="hero-content">
+                <div class="sk sk-cover"></div>
+                <div class="sk-info">
+                    <div class="sk sk-pill"></div>
+                    <div class="sk sk-title"></div>
+                    <div class="sk sk-title short"></div>
+                    <div class="sk-row">
+                        @for (n of skChips; track n) {
+                        <div class="sk sk-chip"></div>
+                        }
+                    </div>
+                    <div class="sk-row">
+                        <div class="sk sk-btn"></div>
+                        <div class="sk sk-btn"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="body" aria-hidden="true">
+            <section class="panel">
+                <div class="sk sk-h"></div>
+                @for (n of skLines; track n) {
+                <div class="sk sk-text" [class.short]="$last"></div>
+                }
+            </section>
+            <aside class="panel">
+                <div class="sk sk-h"></div>
+                @for (n of skFacts; track n) {
+                <div class="sk sk-fact"></div>
+                }
+            </aside>
+        </div>
+    </div>
     } @else if (!detail()) {
     <p class="text-center text-secondary py-5">No se encontró este anime.</p>
     } @else {

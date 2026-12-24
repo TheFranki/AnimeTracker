@@ -202,3 +202,61 @@
   font-size: 12px;
   color: #adb5bd;
 }
+
+.sk {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #2b3035 25%, #3a4046 37%, #2b3035 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+.sk-hero .sk {
+  background: linear-gradient(90deg, #3d444b 25%, #4a5159 37%, #3d444b 63%);
+  background-size: 400% 100%;
+}
+
+.sk-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+}
+
+.sk-info {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sk-pill { width: 120px; height: 26px; border-radius: 999px; }
+.sk-title { width: 70%; height: 34px; }
+.sk-title.short { width: 40%; }
+.sk-chip { width: 84px; height: 28px; border-radius: 999px; }
+.sk-btn { width: 160px; height: 38px; }
+
+.sk-h { width: 120px; height: 20px; margin-bottom: 16px; }
+.sk-text { height: 14px; margin-bottom: 10px; }
+.sk-text.short { width: 60%; }
+.sk-fact { height: 36px; margin-bottom: 12px; }
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+@media (max-width: 800px) {
+  .sk-cover {
+    max-width: 200px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
