@@ -1,8 +1,7 @@
-<!--<div class="anime-search">
+<div class="anime-search">
     <input type="search" placeholder="Buscar usuarios" autocomplete="off" aria-label="Buscar usuarios" [value]="query()"
         (input)="onInput($any($event.target).value)" (focus)="onFocus()" (keydown.escape)="open.set(false)">
 </div>
--->
 
 @if (open()) {
 @if (query().trim().length >= 2) {
@@ -49,7 +48,7 @@
     </li>
     }
     }
-    <li class="all"><a routerLink="/usuarios" (click)="open.set(false)">Ver todos los usuarios →</a></li>
+    <!--<li class="all"><a routerLink="/usuarios" (click)="open.set(false)">Ver todos los usuarios →</a></li>-->
 </ul>
 }
 }

@@ -22,7 +22,7 @@
         }
     </div>
 
-    <div class="tools">
+    <!--<div class="tools">
         <div class="filter">
             <button type="button" class="filter-btn" [class.active]="activeCount() > 0" aria-haspopup="true"
                 [attr.aria-expanded]="open()" (click)="open.set(!open())">
@@ -84,12 +84,11 @@
                     </div>
                 </section>
             </div>
-            }
+        }
         </div>
-
-        <input #q type="search" class="form-control collection-search" placeholder="Buscar en la colección..."
-            (input)="query.set(q.value)">
-    </div>
+    </div>-->
+    <input #q type="search" class="form-control collection-search" placeholder="Buscar en la colección..."
+        (input)="query.set(q.value)">
 </div>
 
 
