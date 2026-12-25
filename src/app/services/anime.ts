@@ -45,7 +45,7 @@ export type AnimeDetail = {
   synopsis_es: string | null;
 };
 
-type AnimeRow = {
+export type AnimeRow = {
   id: number;
   title: string;
   image_url: string;
@@ -204,6 +204,13 @@ export class animeService {
 
   markOf(id: number): Mark {
     return this.marks().get(id) ?? { favorito: false, estado: null };
+  }
+
+  peek(id: number): AnimeRow | null {
+    const row = this.known().get(id);
+    if (!row) return null;
+    if (row.genres.includes('Hentai') && !this.profile.showAdult()) return null;
+    return row;
   }
 
   private toCard(id: number): cardContent | null {
@@ -416,7 +423,7 @@ export class animeService {
     }
   }
 
- async detail(id: number): Promise<AnimeDetail | null> {
+  async detail(id: number): Promise<AnimeDetail | null> {
     const { data, error } = await this.auth.supabase.functions.invoke<AnimeDetail>('anime-detail', {
       body: { id },
     });
@@ -449,7 +456,7 @@ export class animeService {
     return data?.synopsis_es ?? null;
   }
 
-async reload(): Promise<void> {
+  async reload(): Promise<void> {
     this.clearHomeCache();
     await this.resetFor(this.auth.userId());
   }
