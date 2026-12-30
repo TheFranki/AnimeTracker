@@ -14,6 +14,7 @@ export type Filters = {
   airing: string;
   sort: string;
   adult: string;
+  origin: string;
 };
 
 export type cardContent = {
@@ -71,7 +72,7 @@ type ListRow = {
 
 const MAX_PAGE = 40;
 
-const RECENT_DAYS = 120;
+const RECENT_DAYS = 180;
 
 const HOME_MAX_PAGE = 5;
 
@@ -79,7 +80,7 @@ const HOME_FRESH_MS = 30 * 60 * 1000;
 
 const HOME_STALE_MS = 24 * 60 * 60 * 1000;
 
-const CACHE_PREFIX = 'anime-home:v2';
+const CACHE_PREFIX = 'anime-home:v5';
 
 type HomeKind = 'featured' | 'recent';
 
@@ -94,8 +95,11 @@ type HomeState = {
 };
 
 const HOME_BODY: Record<HomeKind, Record<string, unknown>> = {
-  featured: { status: 'RELEASING', origin: 'JP', minDuration: 10, page: 1 },
-  recent: { endedDays: RECENT_DAYS, origin: 'JP', minDuration: 10, minEpisodes: 4, page: 1 },
+  featured: { status: 'RELEASING', origin: 'JP', minDuration: 10, series: true, streaming: true, page: 1 },
+  recent: {
+    endedDays: RECENT_DAYS, origin: 'JP', minDuration: 10, minEpisodes: 4,
+    sort: 'END_DATE_DESC', page: 1,
+  },
 };
 
 const isAnimeRow = (r: any): r is AnimeRow =>
@@ -131,7 +135,9 @@ export class animeService {
   private featuredIds = signal<number[]>([]);
   private recentIds = signal<number[]>([]);
 
-  private filters: Filters = { search: '', format: '', genre: '', year: '', airing: '', sort: '', adult: '' };
+  private filters: Filters = {
+    search: '', format: '', genre: '', year: '', airing: '', sort: '', adult: '', origin: 'JP',
+  };
 
   readonly loading = signal(false);
   readonly error = signal('');
@@ -282,6 +288,7 @@ export class animeService {
         status: f.airing,
         sort: f.sort,
         page: target,
+        origin: f.origin,
       },
     });
     if (mine !== this.requestId) return;

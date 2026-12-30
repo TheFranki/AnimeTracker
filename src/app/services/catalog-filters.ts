@@ -11,8 +11,11 @@ export class CatalogFilters {
   readonly airing = signal('');
   readonly sort = signal('');
 
+  readonly origin = signal('JP');
+
   readonly hasFilters = computed(
-    () => !!(this.format() || this.genre() || this.year() || this.airing() || this.sort() || this.adult())
+    () => !!(this.format() || this.genre() || this.year() || this.airing() || this.sort() ||
+      this.adult() || this.origin() !== 'JP')
   );
 
   clearFilters(): void {
@@ -22,5 +25,6 @@ export class CatalogFilters {
     this.airing.set('');
     this.sort.set('');
     this.adult.set('');
+    this.origin.set('JP');
   }
 }

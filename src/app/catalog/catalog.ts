@@ -29,15 +29,19 @@ export class Catalog {
     ['', 'Todos los tipos'], ['TV', 'TV'], ['MOVIE', 'Película'],
     ['OVA', 'OVA'], ['ONA', 'ONA'], ['SPECIAL', 'Especial'],
   ];
+
   readonly genres: Array<[string, string]> = [['', 'Todos los géneros'], ...Object.entries(GENRE_LABEL)];
+  
   readonly years: string[] = Array.from(
     { length: new Date().getFullYear() + 1 - 1970 + 1 },
     (_, i) => String(new Date().getFullYear() + 1 - i)
   );
+
   readonly airings: Array<[string, string]> = [
     ['', 'Cualquier emisión'], ['RELEASING', 'En emisión'],
     ['FINISHED', 'Finalizado'], ['NOT_YET_RELEASED', 'Próximamente'],
   ];
+
   readonly sorts: Array<[string, string]> = [
     ['', 'Más populares'],
     ['START_DATE_DESC', 'Más recientes'],
@@ -45,6 +49,11 @@ export class Catalog {
     ['TITLE_ROMAJI', 'Título A-Z'],
     ['TITLE_ROMAJI_DESC', 'Título Z-A'],
   ];
+
+  readonly origins: Array<[string, string]> = [
+    ['JP', 'Solo Japón'], ['', 'Todos los países'], ['CN', 'China'], ['KR', 'Corea'],
+  ];
+
 
   search = this.state.search;
   format = this.state.format;
@@ -61,6 +70,8 @@ export class Catalog {
   knownLast = this.anime.knownLast;
   ended = this.anime.ended;
 
+  origin = this.state.origin;
+
   private first = true;
 
   constructor() {
@@ -73,6 +84,7 @@ export class Catalog {
         airing: this.airing(),
         sort: this.sort(),
         adult: this.showAdult() ? this.adult() : '',
+        origin: this.origin(),
       };
       const delay = this.first ? 0 : 400;
       this.first = false;
