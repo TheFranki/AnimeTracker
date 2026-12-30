@@ -81,7 +81,6 @@ const isAdultAge = (birth?: string | null): boolean => {
 
 const pick = (v: unknown, allowed: Set<string>): string => (allowed.has(String(v)) ? String(v) : '');
 
-/** fecha de hoy menos N días, como número AAAAMMDD (el formato de fechas de AniList) */
 const fuzzyDaysAgo = (days: number): number => {
   const d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
