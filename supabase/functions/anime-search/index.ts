@@ -3,10 +3,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const ANILIST = 'https://graphql.anilist.co';
 const TTL_MS = 6 * 60 * 60 * 1000;
 const PER_PAGE = 24;
-const RAW_PER_PAGE = 50;      // si AniList entrega menos por página, igual funciona: solo da más vueltas
-const MAX_RAW_PAGES = 6;      // tandas de AniList que se recorren para armar la lista del inicio
-const HOME_LIST_MAX = 96;     // tope de animes en la lista del inicio
-const NEW_DAYS = 400;         // un anime que empezó hace menos de esto es "nuevo": no necesita enlace de streaming
+const RAW_PER_PAGE = 50;
+const MAX_RAW_PAGES = 6;
+const HOME_LIST_MAX = 96;
+const NEW_DAYS = 400;
 
 const FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL']);
 const STATUSES = new Set(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED']);
@@ -21,7 +21,6 @@ const GENRES = new Set([
 ]);
 const ORIGINS = new Set(['JP', 'CN', 'KR', 'TW']);
 
-/** plataformas internacionales: basta con que AniList tenga un enlace de streaming a alguna */
 const STREAM_RE = /crunchyroll|netflix|prime video|amazon|hidive|disney|hulu|tubi|funimation|\bmax\b|apple tv|vrv/i;
 
 const CORS = {
@@ -127,18 +126,17 @@ Deno.serve(async (req) => {
     const sort = pick(body.sort, SORTS);
     const y = Number(body.year);
     const year = Number.isInteger(y) && y >= 1950 && y <= new Date().getFullYear() + 2 ? y : 0;
-    // "terminados recientemente": animes que finalizaron en los últimos N días (1 a 180)
+
     const e = Math.floor(Number(body.endedDays));
     const endedDays = e >= 1 && e <= 180 ? e : 0;
     const origin = pick(body.origin, ORIGINS);
     const md = Math.floor(Number(body.minDuration));
-    const minDuration = md >= 1 && md <= 60 ? md : 0;        // minutos por episodio
+    const minDuration = md >= 1 && md <= 60 ? md : 0;
     const me = Math.floor(Number(body.minEpisodes));
     const minEpisodes = me >= 1 && me <= 100 ? me : 0;
-    const seriesOnly = body.series === true;                 // solo TV y ONA
-    const streaming = body.streaming === true;               // lista del inicio: solo lo que se ve fuera de Japón
+    const seriesOnly = body.series === true;
+    const streaming = body.streaming === true;
 
-    // si no se pide un orden, "terminados" va por fecha de término; lo demás, como siempre
     const effectiveSort =
       sort || (endedDays ? 'END_DATE_DESC' : search ? 'SEARCH_MATCH' : 'POPULARITY_DESC');
 
@@ -148,7 +146,6 @@ Deno.serve(async (req) => {
       { auth: { persistSession: false } },
     );
 
-    // ¿quién llama? Sin usuario válido es un invitado
     let adult = false;
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     if (token) {
@@ -163,14 +160,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    // el contenido +18 solo sale si la persona lo desbloqueó Y lo pide con el filtro "Solo +18"
     const wantAdult = adult && body.adultOnly === true;
 
     const baseKey = [
       wantAdult ? 'a' : 's', search.toLowerCase(), format, genre, year, status, effectiveSort,
       endedDays, origin, minDuration, minEpisodes, seriesOnly ? 1 : 0, streaming ? 1 : 0,
     ].join('|');
-    // la lista del inicio se guarda completa; el resto, por página
+
     const key = streaming ? `${baseKey}|all` : `${baseKey}|${page}`;
 
     const visible = (r: Row) =>
@@ -182,12 +178,10 @@ Deno.serve(async (req) => {
       const byId = new Map((data as Row[] | null ?? []).map((r) => [r.id, r]));
       const items = ids
         .map((id) => byId.get(id))
-        // la caché puede tener animes que después se marcaron como +18: se revisa de nuevo
         .filter((r): r is Row => !!r && (wantAdult || (!r.is_adult && !r.genres.includes('Hentai'))));
       return { items, hasNext };
     };
 
-    /** de la lista completa del inicio, la tanda que se pidió */
     const sliceIds = (ids: number[]) =>
       fromIds(ids.slice((page - 1) * PER_PAGE, page * PER_PAGE), ids.length > page * PER_PAGE);
 
@@ -203,7 +197,6 @@ Deno.serve(async (req) => {
         : await fromIds(cached.anime_ids, cached.has_next));
     }
 
-    /** variables de la consulta a AniList para una tanda */
     const makeVars = (p: number, perPage: number): Record<string, unknown> => {
       const v: Record<string, unknown> = {
         page: p,
@@ -216,22 +209,19 @@ Deno.serve(async (req) => {
       if (genre) v.genre = genre;
       if (status) v.status = status;
       if (year) {
-        v.after = (year - 1) * 10000 + 9999;   // desde el 1 de enero del año
-        v.before = (year + 1) * 10000;         // hasta el 31 de diciembre
+        v.after = (year - 1) * 10000 + 9999;
+        v.before = (year + 1) * 10000;
       }
 
       const byDate = sort === 'START_DATE_DESC' || sort === 'START_DATE';
       if (byDate) {
-        // "Más recientes" muestra lo ya estrenado; lo anunciado sin estrenar solo sale si lo pides en Emisión
         if (sort === 'START_DATE_DESC' && !status) v.statusNot = 'NOT_YET_RELEASED';
-        // deja fuera los que no tienen fecha de estreno
         if (!year) v.after = 10000;
       }
 
       if (!wantAdult) v.genreNot = ['Hentai'];
 
       if (endedDays) {
-        // finalizados dentro de la ventana, solo series (TV y ONA)
         v.status = 'FINISHED';
         v.endAfter = fuzzyDaysAgo(endedDays);
         v.formatIn = ['TV', 'ONA'];
@@ -242,7 +232,7 @@ Deno.serve(async (req) => {
       }
 
       if (origin) v.country = origin;
-      if (minDuration) v.durationGt = minDuration - 1;     // AniList compara "mayor que"
+      if (minDuration) v.durationGt = minDuration - 1;
       if (minEpisodes) v.episodesGt = minEpisodes - 1;
       return v;
     };
@@ -261,7 +251,6 @@ Deno.serve(async (req) => {
       return payload?.data?.Page ?? null;
     };
 
-    // ---------- lista del inicio: se recorren varias tandas hasta juntar suficientes ----------
     if (streaming) {
       const { data: hiddenRows } = await sb.from('hidden_from_home').select('anime_id');
       const hidden = new Set<number>((hiddenRows ?? []).map((r: any) => r.anime_id));
@@ -274,7 +263,6 @@ Deno.serve(async (req) => {
         reached = true;
         for (const m of pd.media as any[]) {
           if (hidden.has(m.id)) continue;
-          // se ve fuera de Japón (tiene streaming internacional) o es nuevo (puede que aún no tenga el enlace)
           if (!hasStreaming(m.externalLinks) && !startedRecently(m.startDate)) continue;
           kept.push(m);
         }
@@ -309,7 +297,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ---------- catálogo y demás: una tanda por página ----------
     const pageData = await fetchAniList(page, PER_PAGE);
 
     if (!pageData) {
