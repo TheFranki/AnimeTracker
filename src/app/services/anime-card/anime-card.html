@@ -34,7 +34,7 @@
         @for (e of estado; track e) {
         <li>
           <button type="button" (click)="change(e)">
-            {{ card().estado === e ? '✓ ' : '' }}{{ e }}
+            {{ card().estado === e ? '> ' : '' }}{{ e }}
           </button>
         </li>
         }
