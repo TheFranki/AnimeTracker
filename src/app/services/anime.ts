@@ -80,7 +80,7 @@ const HOME_FRESH_MS = 30 * 60 * 1000;
 
 const HOME_STALE_MS = 24 * 60 * 60 * 1000;
 
-const CACHE_PREFIX = 'anime-home:v5';
+const CACHE_PREFIX = 'anime-home:v7';
 
 type HomeKind = 'featured' | 'recent';
 
