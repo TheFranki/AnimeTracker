@@ -31,14 +31,14 @@ export class Catalog {
   ];
 
   readonly genres: Array<[string, string]> = [['', 'Todos los géneros'], ...Object.entries(GENRE_LABEL)];
-  
+
   readonly years: string[] = Array.from(
     { length: new Date().getFullYear() + 1 - 1970 + 1 },
     (_, i) => String(new Date().getFullYear() + 1 - i)
   );
 
   readonly airings: Array<[string, string]> = [
-    ['', 'Cualquier emisión'], ['RELEASING', 'En emisión'],
+    ['', 'Estado'], ['RELEASING', 'En emisión'],
     ['FINISHED', 'Finalizado'], ['NOT_YET_RELEASED', 'Próximamente'],
   ];
 
@@ -53,6 +53,11 @@ export class Catalog {
   readonly origins: Array<[string, string]> = [
     ['JP', 'Solo Japón'], ['', 'Todos los países'], ['CN', 'China'], ['KR', 'Corea'],
   ];
+
+  readonly availabilities: Array<[string, string]> = [
+    ['intl', 'Disponible fuera de Japón'], ['', 'Todo (incluye solo Japón)'],
+  ];
+
 
 
   search = this.state.search;
@@ -72,6 +77,8 @@ export class Catalog {
 
   origin = this.state.origin;
 
+  availability = this.state.availability;
+
   private first = true;
 
   constructor() {
@@ -85,6 +92,7 @@ export class Catalog {
         sort: this.sort(),
         adult: this.showAdult() ? this.adult() : '',
         origin: this.origin(),
+        availability: this.availability(),
       };
       const delay = this.first ? 0 : 400;
       this.first = false;

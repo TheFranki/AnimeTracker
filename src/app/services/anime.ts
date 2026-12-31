@@ -15,6 +15,7 @@ export type Filters = {
   sort: string;
   adult: string;
   origin: string;
+  availability: string;
 };
 
 export type cardContent = {
@@ -135,10 +136,6 @@ export class animeService {
   private featuredIds = signal<number[]>([]);
   private recentIds = signal<number[]>([]);
 
-  private filters: Filters = {
-    search: '', format: '', genre: '', year: '', airing: '', sort: '', adult: '', origin: 'JP',
-  };
-
   readonly loading = signal(false);
   readonly error = signal('');
 
@@ -170,6 +167,11 @@ export class animeService {
   private loadedOnce = false;
   private requestId = 0;
   private handledUid: string | null | undefined = undefined;
+
+  private filters: Filters = {
+    search: '', format: '', genre: '', year: '', airing: '', sort: '', adult: '', origin: 'JP',
+    availability: 'intl',
+  };
 
   readonly cards = computed(() =>
     this.catalogIds()
@@ -289,6 +291,7 @@ export class animeService {
         sort: f.sort,
         page: target,
         origin: f.origin,
+        availability: f.availability,
       },
     });
     if (mine !== this.requestId) return;
