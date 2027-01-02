@@ -1,5 +1,5 @@
 @if (countdown() !== null) {
-<app-confirm-dialog heading="¿Sigues ahí?"
+<app-confirm-dialog heading="¿Hola? ¿Sigues ahí?"
     [message]="'Por seguridad, cerraremos tu sesión por inactividad en ' + countdown() + ' segundos.'"
     confirmLabel="Seguir conectado" cancelLabel="Cerrar sesión" focusOn="confirm" [dismissible]="false"
     (confirmed)="stay()" (cancelled)="leave()" />

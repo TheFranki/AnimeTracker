@@ -1,0 +1,12 @@
+.alertSesion{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    max-width: 380px;
+    padding: 10px 14px;
+    margin: 12px auto;
+    border: solid lightslategray;
+    border-radius: 8px;
+    font-size: 20px;
+}
