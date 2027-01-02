@@ -2,11 +2,15 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ANILIST = 'https://graphql.anilist.co';
 const TTL_MS = 6 * 60 * 60 * 1000;
-const PER_PAGE = 24;
-const RAW_PER_PAGE = 50;
-const MAX_RAW_PAGES = 6;
-const HOME_LIST_MAX = 96;
-const NEW_DAYS = 400;
+const PAGE_SIZE = 24;         // animes que muestra cada página del catálogo
+const MAX_CALLS = 6;          // máximo de llamadas a AniList por petición del catálogo
+const MIN_MINUTES = 10;       // menos que esto se considera corto o video promocional
+const MIN_POPULARITY = 1000;  // usuarios de AniList que deben tenerlo en su lista (solo al explorar)
+const MIN_POPULARITY_NEW = 200; // lo mismo, para estrenos y anuncios
+const RAW_PER_PAGE = 50;      // si AniList entrega menos por página, igual funciona: solo da más vueltas
+const MAX_RAW_PAGES = 6;      // tandas de AniList que se recorren en cada búsqueda del inicio
+const HOME_LIST_MAX = 96;     // tope de animes en la lista del inicio
+const NEW_DAYS = 400;         // un anime que empezó hace menos de esto es "nuevo": no necesita enlace de streaming
 
 const FORMATS = new Set(['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL']);
 const STATUSES = new Set(['RELEASING', 'FINISHED', 'NOT_YET_RELEASED']);
@@ -20,6 +24,12 @@ const GENRES = new Set([
   'Sports', 'Supernatural', 'Thriller',
 ]);
 const ORIGINS = new Set(['JP', 'CN', 'KR', 'TW']);
+
+const FOREIGN_STUDIO_RE = /haoliners|emon|lan studio|foch film|ruo ?hong|colored pencil|sparkly key|g\.?cmay|tencent|bilibili/i;
+const HANGUL_RE = /[\uAC00-\uD7AF]/;
+const KANA_RE = /[\u3041-\u30FA]/;
+const SIMPLIFIED_RE = /[这们个为说时东车门马鸟书长见贝页风飞语话请谁让认识网瘾传动灵剑龙凤爱亲师妈吗么样还过进远运难题头发华专业丝两严丽义乐习乡买产亿从仓仪价众优伟]/;
+const PROMO_RE = /\b(PVs?|CMs?|pilot film|promotion(al)?|trailer|teaser)\b/i;
 
 const STREAM_RE = /crunchyroll|netflix|prime video|amazon|hidive|disney|hulu|tubi|funimation|\bmax\b|apple tv|vrv/i;
 
@@ -35,25 +45,30 @@ query ($page: Int, $perPage: Int, $search: String, $sort: [MediaSort], $isAdult:
        $genre: String, $genreNot: [String],
        $status: MediaStatus, $statusNot: MediaStatus,
        $after: FuzzyDateInt, $before: FuzzyDateInt, $endAfter: FuzzyDateInt,
-       $country: CountryCode, $durationGt: Int, $episodesGt: Int) {
+       $country: CountryCode, $durationGt: Int, $episodesGt: Int, $popularityGt: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { hasNextPage }
     media(type: ANIME, isAdult: $isAdult, search: $search, sort: $sort, format: $format,
           format_in: $formatIn, format_not_in: $formatNot, genre: $genre, genre_not_in: $genreNot,
           status: $status, status_not: $statusNot,
           startDate_greater: $after, startDate_lesser: $before, endDate_greater: $endAfter,
-          countryOfOrigin: $country, duration_greater: $durationGt, episodes_greater: $episodesGt) {
+          countryOfOrigin: $country, duration_greater: $durationGt, episodes_greater: $episodesGt,
+          popularity_greater: $popularityGt) {
       id
       isAdult
       format
       status
       genres
+      duration
       averageScore
       popularity
       startDate { year month day }
-      title { romaji english }
+      title { romaji english native }
+      synonyms
+      countryOfOrigin
       coverImage { large }
       externalLinks { site type }
+      studios(isMain: true) { nodes { name } }
     }
   }
 }`;
@@ -66,8 +81,49 @@ type Row = {
   score: number | null; popularity: number | null;
 };
 
+const plain = (s: string): string =>
+  s.normalize('NFKD').replace(/[\u0300-\u036f'’`]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+const oneOff = (a: string, b: string): boolean => {
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + (a.length >= b.length ? 1 : 0)) === b.slice(i + (b.length >= a.length ? 1 : 0));
+};
+
+const titleOf = (m: any): string =>
+  (isForeign(m)
+    ? m.title?.english || m.title?.romaji
+    : m.title?.romaji || m.title?.english) || 'Sin título';
+
+const matchesSearch = (m: any, search: string): boolean => {
+  const words = plain(search).split(' ').filter((w) => w && w !== 'and');
+  if (!words.length) return true;
+
+  if (words.length === 1) return plain(titleOf(m)).split(' ').some((p) => p.startsWith(words[0]));
+  const names = [m.title?.romaji, m.title?.english, m.title?.native, ...(m.synonyms ?? [])];
+  return names.some((name) => {
+    const n = plain(String(name ?? ''));
+    const parts = n.split(' ');
+    return words.every((w) => parts.some((p) => p.startsWith(w) || oneOff(p, w))) ||
+      n.replace(/ /g, '').includes(words.join(''));
+  });
+};
+
+const VERSION = '7';
+
+const isFullTitle = (m: any, search: string): boolean => {
+  const words = plain(search).split(' ');
+  const names = [m.title?.romaji, m.title?.english, m.title?.native, ...(m.synonyms ?? [])];
+  return names.some((name) => {
+    const parts = plain(String(name ?? '')).split(' ');
+    return parts.length === words.length && parts.every((p, i) => p === words[i] || oneOff(p, words[i]));
+  });
+};
+
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
+  new Response(JSON.stringify({ ...(body as object), version: VERSION }), {
     status,
     headers: { ...CORS, 'Content-Type': 'application/json' },
   });
@@ -81,6 +137,7 @@ const isAdultAge = (birth?: string | null): boolean => {
 
 const pick = (v: unknown, allowed: Set<string>): string => (allowed.has(String(v)) ? String(v) : '');
 
+
 const fuzzyDaysAgo = (days: number): number => {
   const d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
@@ -89,15 +146,26 @@ const fuzzyDaysAgo = (days: number): number => {
 const hasStreaming = (links: any[] | null | undefined): boolean =>
   (links ?? []).some((l) => l?.type === 'STREAMING' && STREAM_RE.test(String(l?.site ?? '')));
 
-const startedRecently = (d: any): boolean => {
-  if (!d?.year) return false;
-  const t = Date.UTC(d.year, (d.month ?? 1) - 1, d.day ?? 1);
-  return Date.now() - t <= NEW_DAYS * 24 * 60 * 60 * 1000;
+const hasStudio = (m: any): boolean => (m?.studios?.nodes ?? []).length > 0;
+
+const startNum = (d: any): number =>
+  d?.year ? d.year * 10000 + (d.month ?? 1) * 100 + (d.day ?? 1) : 0;
+
+const isForeign = (m: any): boolean => {
+  const native = String(m.title?.native ?? '');
+  return (!!m.countryOfOrigin && m.countryOfOrigin !== 'JP') ||
+    HANGUL_RE.test(native) ||
+    (!KANA_RE.test(native) && SIMPLIFIED_RE.test(native)) ||
+    (m.studios?.nodes ?? []).some((s: any) => FOREIGN_STUDIO_RE.test(String(s?.name ?? '')));
 };
+
+const isJunk = (m: any): boolean =>
+  (m.duration != null && m.duration < MIN_MINUTES) ||
+  PROMO_RE.test(`${m.title?.romaji ?? ''} ${m.title?.english ?? ''}`);
 
 const toRow = (m: any): Row => ({
   id: m.id,
-  title: m.title?.romaji || m.title?.english || 'Sin título',
+  title: titleOf(m),
   image_url: m.coverImage?.large,
   is_adult: !!m.isAdult || (m.genres ?? []).includes('Hentai'),
   year: m.startDate?.year ?? null,
@@ -125,7 +193,6 @@ Deno.serve(async (req) => {
     const sort = pick(body.sort, SORTS);
     const y = Number(body.year);
     const year = Number.isInteger(y) && y >= 1950 && y <= new Date().getFullYear() + 2 ? y : 0;
-
     const e = Math.floor(Number(body.endedDays));
     const endedDays = e >= 1 && e <= 180 ? e : 0;
     const origin = pick(body.origin, ORIGINS);
@@ -135,6 +202,7 @@ Deno.serve(async (req) => {
     const minEpisodes = me >= 1 && me <= 100 ? me : 0;
     const seriesOnly = body.series === true;
     const streaming = body.streaming === true;
+    const intlOnly = body.availability === 'intl';
 
     const effectiveSort =
       sort || (endedDays ? 'END_DATE_DESC' : search ? 'SEARCH_MATCH' : 'POPULARITY_DESC');
@@ -163,10 +231,10 @@ Deno.serve(async (req) => {
 
     const baseKey = [
       wantAdult ? 'a' : 's', search.toLowerCase(), format, genre, year, status, effectiveSort,
-      endedDays, origin, minDuration, minEpisodes, seriesOnly ? 1 : 0, streaming ? 1 : 0,
+      endedDays, origin, minDuration, minEpisodes, seriesOnly ? 1 : 0, streaming ? 'h3' : 0,
+      intlOnly ? 1 : 0, 'v7',
     ].join('|');
-
-    const key = streaming ? `${baseKey}|all` : `${baseKey}|${page}`;
+    const key = `${baseKey}|all`;
 
     const visible = (r: Row) =>
       !!r.image_url && r.format !== 'MUSIC' &&
@@ -181,29 +249,41 @@ Deno.serve(async (req) => {
       return { items, hasNext };
     };
 
+    const HOME_PAGE = 24;
     const sliceIds = (ids: number[]) =>
-      fromIds(ids.slice((page - 1) * PER_PAGE, page * PER_PAGE), ids.length > page * PER_PAGE);
+      fromIds(ids.slice((page - 1) * HOME_PAGE, page * HOME_PAGE), ids.length > page * HOME_PAGE);
 
     const { data: cached } = await sb
       .from('anime_cache')
-      .select('anime_ids,has_next,fetched_at')
+      .select('anime_ids,has_next,next_raw,fetched_at')
       .eq('key', key)
       .maybeSingle();
 
-    if (cached && Date.now() - new Date(cached.fetched_at).getTime() < TTL_MS) {
-      return json(streaming
-        ? await sliceIds(cached.anime_ids)
-        : await fromIds(cached.anime_ids, cached.has_next));
-    }
+    const { data: hiddenRows } = await sb.from('hidden_from_home').select('anime_id');
+    const hidden = new Set<number>((hiddenRows ?? []).map((r: any) => r.anime_id));
 
-    const makeVars = (p: number, perPage: number): Record<string, unknown> => {
+    const isFresh = !!cached && Date.now() - new Date(cached.fetched_at).getTime() < TTL_MS;
+
+    const pageOf = (ids: number[], more: boolean) => {
+      const shown = ids.filter((id) => !hidden.has(id));
+      return fromIds(
+        shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+        shown.length > page * PAGE_SIZE || more,
+      );
+    };
+
+    if (streaming && isFresh) return json(await sliceIds(cached.anime_ids.filter((id: number) => !hidden.has(id))));
+
+    let term = search;
+
+    const makeVars = (p: number, perPage: number, extra: Record<string, unknown> = {}) => {
       const v: Record<string, unknown> = {
         page: p,
         perPage,
         sort: [effectiveSort],
         isAdult: wantAdult,
       };
-      if (search) v.search = search;
+      if (search) v.search = term;
       if (format) v.format = format;
       if (genre) v.genre = genre;
       if (status) v.status = status;
@@ -230,17 +310,22 @@ Deno.serve(async (req) => {
         v.formatNot = ['MUSIC'];
       }
 
-      if (origin) v.country = origin;
-      if (minDuration) v.durationGt = minDuration - 1;
+      if (origin && !(search && origin === 'JP')) v.country = origin;
+      if (minDuration && !streaming) v.durationGt = minDuration - 1;
       if (minEpisodes) v.episodesGt = minEpisodes - 1;
-      return v;
+      if (intlOnly && !search && !streaming && !endedDays) {
+        const recent = status === 'RELEASING' || status === 'NOT_YET_RELEASED' ||
+          sort === 'START_DATE_DESC' || year >= new Date().getFullYear() - 1;
+        v.popularityGt = recent ? MIN_POPULARITY_NEW : MIN_POPULARITY;
+      }
+      return { ...v, ...extra };
     };
 
-    const fetchAniList = async (p: number, perPage: number) => {
+    const fetchAniList = async (p: number, perPage: number, extra: Record<string, unknown> = {}) => {
       const res = await fetch(ANILIST, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: QUERY, variables: makeVars(p, perPage) }),
+        body: JSON.stringify({ query: QUERY, variables: makeVars(p, perPage, extra) }),
       });
       if (!res.ok) {
         console.error('AniList respondió', res.status);
@@ -250,73 +335,129 @@ Deno.serve(async (req) => {
       return payload?.data?.Page ?? null;
     };
 
+    const cutoff = fuzzyDaysAgo(NEW_DAYS);
+
     if (streaming) {
-      const { data: hiddenRows } = await sb.from('hidden_from_home').select('anime_id');
-      const hidden = new Set<number>((hiddenRows ?? []).map((r: any) => r.anime_id));
+      const longEnough = (m: any) => !minDuration || m.duration == null || m.duration >= minDuration;
 
-      const kept: any[] = [];
-      let reached = false;
-      for (let p = 1; p <= MAX_RAW_PAGES && kept.length < HOME_LIST_MAX; p++) {
-        const pd = await fetchAniList(p, RAW_PER_PAGE);
-        if (!pd) break;
-        reached = true;
-        for (const m of pd.media as any[]) {
-          if (hidden.has(m.id)) continue;
-          if (!hasStreaming(m.externalLinks) && !startedRecently(m.startDate)) continue;
-          kept.push(m);
+      const scan = async (extra: Record<string, unknown>, accept: (m: any) => boolean) => {
+        const out: any[] = [];
+        let failed = false;
+        for (let p = 1; p <= MAX_RAW_PAGES && out.length < HOME_LIST_MAX; p++) {
+          const pd = await fetchAniList(p, RAW_PER_PAGE, extra);
+          if (!pd) {
+            failed = true;
+            break;
+          }
+          for (const m of pd.media as any[]) {
+            if (!hidden.has(m.id) && hasStudio(m) && longEnough(m) && !isJunk(m) &&
+                !(origin === 'JP' && isForeign(m)) && accept(m)) out.push(m);
+          }
+          if (!pd.pageInfo?.hasNextPage) break;
         }
-        if (!pd.pageInfo?.hasNextPage) break;
-      }
+        return { out, failed };
+      };
 
-      if (!reached) {
-        if (cached) return json(await sliceIds(cached.anime_ids));
-        return json({ error: 'upstream' }, 502);
-      }
+      const fresh = await scan({ sort: ['START_DATE_DESC'], after: cutoff }, () => true);
+      const older = await scan(
+        { sort: ['POPULARITY_DESC'], before: cutoff },
+        (m) => hasStreaming(m.externalLinks),
+      );
+      const failed = fresh.failed || older.failed;
+
+      if (failed && cached) return json(await sliceIds(cached.anime_ids));
 
       const seen = new Set<number>();
-      const rows = kept
+      const rows = [...fresh.out, ...older.out]
         .map(toRow)
         .filter(visible)
         .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+        .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
         .slice(0, HOME_LIST_MAX);
+
+      if (failed && rows.length === 0) return json({ error: 'upstream' }, 502);
 
       if (rows.length) {
         await sb.from('anime').upsert(rows, { onConflict: 'id' });
-        await sb.from('anime_cache').upsert({
-          key,
-          anime_ids: rows.map((r) => r.id),
-          has_next: false,
-          fetched_at: new Date().toISOString(),
-        });
+        if (!failed) {
+          await sb.from('anime_cache').upsert({
+            key,
+            anime_ids: rows.map((r) => r.id),
+            has_next: false,
+            fetched_at: new Date().toISOString(),
+          });
+        }
       }
 
       return json({
-        items: rows.slice((page - 1) * PER_PAGE, page * PER_PAGE),
-        hasNext: rows.length > page * PER_PAGE,
+        items: rows.slice((page - 1) * HOME_PAGE, page * HOME_PAGE),
+        hasNext: rows.length > page * HOME_PAGE,
       });
     }
 
-    const pageData = await fetchAniList(page, PER_PAGE);
+    const accept = (m: any) =>
+      !hidden.has(m.id) && !isJunk(m) &&
+      !(origin === 'JP' && isForeign(m) &&
+        !(search && (plain(titleOf(m)).startsWith(plain(search)) || isFullTitle(m, search)))) &&
+      (!search || matchesSearch(m, search)) &&
+      (!!search || hasStudio(m));
 
-    if (!pageData) {
-      if (cached) return json(await fromIds(cached.anime_ids, cached.has_next));
+    const ids: number[] = isFresh ? [...cached.anime_ids] : [];
+    const seen = new Set<number>(ids);
+    let nextRaw: number = isFresh ? cached.next_raw : 1;
+    let more: boolean = isFresh ? cached.has_next : true;
+    let calls = 0;
+    let failed = false;
+    const enough = () => ids.filter((id) => !hidden.has(id)).length > page * PAGE_SIZE;
+
+    const fill = async () => {
+      while (more && !enough() && calls < MAX_CALLS) {
+        const pd = await fetchAniList(nextRaw, RAW_PER_PAGE);
+        calls++;
+        if (!pd) {
+          failed = true;
+          break;
+        }
+        const rows: Row[] = (pd.media as any[])
+          .filter(accept)
+          .map(toRow)
+          .filter(visible)
+          .filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+        if (rows.length) {
+          await sb.from('anime').upsert(rows, { onConflict: 'id' });
+          ids.push(...rows.map((r) => r.id));
+        }
+        more = !!pd.pageInfo?.hasNextPage;
+        nextRaw++;
+      }
+    };
+    await fill();
+
+    const first = plain(search).split(' ')[0] ?? '';
+    if (!failed && !more && !ids.length && first.length >= 3 && plain(search) !== first) {
+      term = first;
+      nextRaw = 1;
+      more = true;
+      await fill();
+      more = false;
+    }
+
+    if (failed && ids.length <= (page - 1) * PAGE_SIZE) {
+      if (cached) return json(await pageOf(cached.anime_ids, cached.has_next));
       return json({ error: 'upstream' }, 502);
     }
 
-    const items: Row[] = (pageData.media as any[]).map(toRow).filter(visible);
-    const hasNext = !!pageData.pageInfo?.hasNextPage;
-
-    if (items.length) {
-      await sb.from('anime').upsert(items, { onConflict: 'id' });
+    if (calls > 0 && nextRaw > 1) {
+      await sb.from('anime_cache').upsert({
+        key,
+        anime_ids: ids,
+        has_next: more,
+        next_raw: nextRaw,
+        fetched_at: isFresh ? cached.fetched_at : new Date().toISOString(),
+      });
     }
-    await sb.from('anime_cache').upsert({
-      key,
-      anime_ids: items.map((i) => i.id),
-      has_next: hasNext,
-      fetched_at: new Date().toISOString(),
-    });
 
-    return json({ items, hasNext });
+    return json(await pageOf(ids, more));
   } catch (e) {
     console.error(e);
     return json({ error: 'server' }, 500);

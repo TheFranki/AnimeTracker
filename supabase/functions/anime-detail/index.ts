@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ANILIST = 'https://graphql.anilist.co';
 const TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_CHARS = 4500;
+const CHUNK_BYTES = 450;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -22,14 +24,13 @@ query ($id: Int) {
 }`;
 
 const COLS =
-  'id,title,image_url,is_adult,year,format,status,genres,score,episodes,duration,season,studios,synopsis,detail_at';
+  'id,title,image_url,is_adult,year,format,status,genres,score,episodes,duration,season,studios,synopsis,synopsis_es,detail_at';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { ...CORS, 'Content-Type': 'application/json' },
   });
-
 
 const isAdultAge = (birth?: string | null): boolean => {
   if (!birth) return false;
@@ -39,7 +40,6 @@ const isAdultAge = (birth?: string | null): boolean => {
 };
 
 const blocked = (r: any) => !!r && (r.is_adult || (r.genres ?? []).includes('Hentai'));
-
 
 const clean = (s?: string | null) =>
   (s ?? '')
@@ -52,6 +52,63 @@ const clean = (s?: string | null) =>
     .replace(/&amp;/g, '&')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
+function chunks(text: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  const push = (piece: string) => {
+    if (cur && bytes(`${cur} ${piece}`) > CHUNK_BYTES) {
+      out.push(cur);
+      cur = piece;
+    } else {
+      cur = cur ? `${cur} ${piece}` : piece;
+    }
+  };
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    if (!sentence) continue;
+    if (bytes(sentence) <= CHUNK_BYTES) push(sentence);
+    else for (const word of sentence.split(/\s+/)) push(word);
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+async function mm(q: string): Promise<string | null> {
+  const url = new URL('https://api.mymemory.translated.net/get');
+  url.searchParams.set('q', q);
+  url.searchParams.set('langpair', 'en|es');
+  const email = Deno.env.get('MYMEMORY_EMAIL');
+  if (email) url.searchParams.set('de', email);
+
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const body = await res.json().catch(() => null);
+  const text = body?.responseData?.translatedText;
+  if (Number(body?.responseStatus) !== 200 || typeof text !== 'string' || !text) return null;
+  if (/MYMEMORY WARNING/i.test(text)) return null;
+  return clean(text);
+}
+
+async function translate(text: string): Promise<string | null> {
+  let src = text;
+  if (src.length > MAX_CHARS) {
+    const cut = src.lastIndexOf('. ', MAX_CHARS);
+    src = src.slice(0, cut > 0 ? cut + 1 : MAX_CHARS);
+  }
+
+  const paragraphs: string[] = [];
+  for (const para of src.split(/\n{2,}/)) {
+    const pieces: string[] = [];
+    for (const piece of chunks(para.trim())) {
+      const t = await mm(piece);
+      if (t === null) return null;
+      pieces.push(t);
+    }
+    if (pieces.length) paragraphs.push(pieces.join(' '));
+  }
+  return paragraphs.join('\n\n') || null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -84,6 +141,14 @@ Deno.serve(async (req) => {
     const { data: row } = await sb.from('anime').select(COLS).eq('id', id).maybeSingle();
     if (blocked(row) && !adult) return json({ error: 'not_found' }, 404);
 
+    if (body.translate === true) {
+      if (!row?.synopsis) return json({ synopsis_es: null });
+      if (row.synopsis_es) return json({ synopsis_es: row.synopsis_es });
+      const es = await translate(row.synopsis);
+      if (es) await sb.from('anime').update({ synopsis_es: es }).eq('id', id);
+      return json({ synopsis_es: es });
+    }
+
     let result: any = row;
     const fresh = !!row?.detail_at && Date.now() - new Date(row.detail_at).getTime() < TTL_MS;
 
@@ -99,9 +164,9 @@ Deno.serve(async (req) => {
       if (media) {
         const record = {
           id: media.id,
-          title: media.title?.romaji || media.title?.english || 'Sin título',
+          title: row?.title || media.title?.romaji || media.title?.english || 'Sin título',
           image_url: media.coverImage?.large ?? row?.image_url ?? '',
-          is_adult: !!media.isAdult,
+          is_adult: !!media.isAdult || (media.genres ?? []).includes('Hentai'),
           year: media.startDate?.year ?? null,
           format: media.format ?? null,
           status: media.status ?? null,
@@ -124,7 +189,7 @@ Deno.serve(async (req) => {
 
         if (error) {
           console.error('anime upsert:', error);
-          result = record;
+          result = { ...record, synopsis_es: row?.synopsis_es ?? null };
         } else {
           result = data;
         }
