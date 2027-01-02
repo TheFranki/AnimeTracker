@@ -38,7 +38,7 @@ export class Catalog {
   );
 
   readonly airings: Array<[string, string]> = [
-    ['', 'Estado'], ['RELEASING', 'En emisión'],
+    ['', 'Cualquier emisión'], ['RELEASING', 'En emisión'],
     ['FINISHED', 'Finalizado'], ['NOT_YET_RELEASED', 'Próximamente'],
   ];
 
